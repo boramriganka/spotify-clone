@@ -7,14 +7,15 @@
 const NOISE = [
   'official', 'music', 'video', 'audio', 'lyrics?', 'lyrical', 'visuali[sz]er', 'full', 'song', 'songs', 'album',
   'hd', 'hq', '4k', 'uhd', '1080p', '720p', 'mp3', 'mp4', 'm4a', 'flac', 'wav', 'preview', 'free', 'download', 'jukebox',
-  '\\d{2,3}\\s?k(?:bps)?', 'top \\d+', 'greatest hits',
+  '\\d{2,3}\\s?k(?:bps)?',
 ].join('|');
 
-const NOISE_BRACKET = new RegExp(`\\s*[([{]\\s*(?:(?:${NOISE}|\\d{1,2})[\\s,|/-]*)+[)\\]}]`, 'gi');
+const NOISE_BRACKET = new RegExp(`\\s*[([{]\\s*(?:(?:${NOISE}|\\b\\d{1,2}\\b)[\\s,|/-]*)+[)\\]}]`, 'gi');
+const NOISE_ONLY = new RegExp(`^(?:(?:${NOISE})[\\s,/-]*)+$`, 'i');
 const NOISE_PHRASE = [
   /\bfull\s+(?:video|audio|hd)?\s*(?:song|album)\b/gi,
   /\bofficial\s+(?:music\s+|lyrics?\s+)?(?:video|audio|visuali[sz]er)\b/gi,
-  /\bgreatest hits(?:\s+top \d+)?\b/gi,
+  /\bgreatest hits\s+top \d+\b/gi,
   /\b\d{2,3}\s?kbps\b/gi,
   /\b(?:64|96|128|160|192|256|320)k\b/gi,
 ];
@@ -25,6 +26,9 @@ export const tidyTitle = (raw: string, artist?: string): string => {
   if (!raw) return raw;
   let s = raw
     .replace(/\.(mp3|m4a|wav|flac|ogg|mp4)$/i, '')
+    .replace(/^ES_/, '')                           // Epidemic Sound marks its files
+    // Downloaders cannot save "|", so "Song | Film | Singer" arrives as "Song___Film___Singer".
+    .replace(/_{3,}|\s_\s/g, ' | ')
     .replace(/_+/g, ' ')
     .replace(NOISE_BRACKET, '');
 
@@ -43,20 +47,34 @@ export const tidyTitle = (raw: string, artist?: string): string => {
     .replace(/[([{]\s*[)\]}]/g, '');
 
   if (artist && artist.trim()) {
-    const withoutArtist = s.replace(new RegExp(`^\\s*${escape(artist.trim())}\\s*[-–:|]\\s*`, 'i'), '');
+    const name = escape(artist.trim());
+    const withoutArtist = s
+      .replace(new RegExp(`^\\s*${name}\\s*[-–:|]\\s*`, 'i'), '')
+      .replace(new RegExp(`\\s+[-–|]\\s*${name}\\s*$`, 'i'), '');
     if (withoutArtist.trim()) s = withoutArtist;
   }
 
-  s = s.replace(/\s{2,}/g, ' ').replace(/^[\s\-–|,:]+|[\s\-–|,:]+$/g, '');
+  s = s
+    .split(/\s*\|\s*/)
+    .map(part => part.replace(/\s{2,}/g, ' ').replace(/^[\s\-–,:]+|[\s\-–,:]+$/g, ''))
+    .filter(part => part && !NOISE_ONLY.test(part))
+    .join(' | ')
+    .replace(/\s\|\s(?=[([])/g, ' ');            // a bracket belongs to what it follows
   return s || raw.trim();
 };
 
-/** "Song (feat. X) - Remastered 2011" → the part you would shout, and the part you would mumble. */
+const VERSION = 'remaster|remix|mix|version|edit|live|acoustic|demo|mono|stereo|instrumental|bonus|deluxe|feat|ft|from|\\d{4}$';
+const SPLIT = new RegExp(`^(.+?)\\s*(?:(\\s[([].*|\\s\\|\\s.*)|(\\s[-–]\\s(?=.*\\b(?:${VERSION})).*)|(\\s(?:feat|ft)\\.?\\s.*))$`, 'i');
+
+/**
+ * "Song (feat. X) - Remastered 2011" → the part you would shout, and the part you would mumble.
+ * A dash only splits when a version follows it: in "Pink Floyd - Time" both halves are the name.
+ */
 export const splitTitle = (name: string): { main: string; rest: string } => {
-  const m = /^(.+?)\s*(?:(\s[([].*)|(\s[-–]\s.*)|(\s(?:feat|ft)\.?\s.*))$/i.exec(name.trim());
+  const m = SPLIT.exec(name.trim());
   if (!m) return { main: name.trim(), rest: '' };
   const rest = (m[2] || m[3] || m[4] || '').trim();
-  return { main: m[1].trim(), rest: rest.replace(/^[-–]\s*/, '').replace(/^[([]\s*([^()[\]]*)[)\]]$/, '$1') };
+  return { main: m[1].trim(), rest: rest.replace(/^[-–|]\s*/, '').replace(/^[([]\s*([^()[\]]*)[)\]]$/, '$1') };
 };
 
 /** Applied to every provider result. Returns the same object when there is nothing to clean. */

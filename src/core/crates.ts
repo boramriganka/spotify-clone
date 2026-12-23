@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { musicService } from '../providers';
 import { Track } from '../providers/types';
+import { isFull } from '../utils/track';
 
 /** The shelves on the record page. Each is one question to every source. */
 export const CRATES = [
@@ -16,7 +17,9 @@ const kept = new Map<string, { at: number; tracks: Track[] }>();
 const load = async (id: string, query: string): Promise<Track[]> => {
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.tracks;
-  const tracks = await musicService.searchTracks(query).catch(() => [] as Track[]);
+  const all = await musicService.searchTracks(query).catch(() => [] as Track[]);
+  // The sources take the words "full songs" as a hint at best. A crate with that name takes them as a promise.
+  const tracks = id === 'full' ? all.filter(isFull) : all;
   if (tracks.length) kept.set(id, { at: Date.now(), tracks });
   return tracks;
 };

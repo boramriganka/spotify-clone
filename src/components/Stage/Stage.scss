@@ -146,6 +146,7 @@
     height: 4px;
     margin-top: -2px;
     background: var(--ink);
+    box-shadow: 0 0 0 2px var(--ground); // cased like the letters, or it vanishes where it crosses them
     transform-origin: 0 50%;
     pointer-events: none;
     transition: opacity var(--quick);
@@ -158,6 +159,7 @@
       width: 26px;
       height: 16px;
       background: var(--ink);
+      box-shadow: 0 0 0 2px var(--ground);
     }
 
     &::after { // pivot
@@ -169,7 +171,7 @@
       height: 22px;
       border-radius: 50%;
       background: var(--ink);
-      box-shadow: inset 0 0 0 6px var(--ink), inset 0 0 0 8px var(--ground);
+      box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 6px var(--ink), inset 0 0 0 8px var(--ground);
     }
 
     i { // head shell
@@ -179,6 +181,7 @@
       width: 30px;
       height: 14px;
       background: var(--accent);
+      box-shadow: 0 0 0 2px var(--ground);
     }
   }
 }

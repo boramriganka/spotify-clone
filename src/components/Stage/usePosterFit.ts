@@ -5,6 +5,9 @@ export interface Fit { size: number; stretch: number }
 
 export const LINE_HEIGHT = 0.8;
 
+/** What hangs under the last line when it has a tail, in ems. It must not hang into the room below. */
+export const tailOf = (lines: string[]) => (/[gjpqy,;()|]/.test(lines[lines.length - 1] || '') ? 0.15 : 0);
+
 /**
  * Set each line as large as the box allows: as wide as the wall if it can be, otherwise as tall as
  * its share. When height is what stops it, it takes a wider cut of the typeface to use the room.
@@ -24,7 +27,7 @@ export const usePosterFit = (ruler: RefObject<HTMLElement>, lines: string[], wid
         el.textContent = text;
         return el.getBoundingClientRect().width || 1;
       };
-      const tallest = height / lines.length / LINE_HEIGHT;
+      const tallest = height / (lines.length * LINE_HEIGHT + tailOf(lines));
       setFits(lines.map(line => {
         let stretch = stretchFor(line);
         let natural = at100(line, stretch);

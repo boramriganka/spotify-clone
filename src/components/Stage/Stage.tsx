@@ -12,7 +12,7 @@ import { splitTitle } from '../../utils/tidyTitle';
 import { prefersReducedMotion } from '../../hooks/useMedia';
 import Cover from '../Cover/Cover';
 import { LABEL, drawDisc, needleRadius } from './discArt';
-import { LINE_HEIGHT, usePosterFit } from './usePosterFit';
+import { LINE_HEIGHT, tailOf, usePosterFit } from './usePosterFit';
 import SleeveNotes from './SleeveNotes';
 import './Stage.scss';
 
@@ -82,6 +82,7 @@ const Stage: React.FC<StageProps> = ({ track, waiting, playing, loading, onToggl
   const main = track ? splitTitle(track.name).main : waiting;
   const lines = useMemo(() => posterLines(main, 3), [main]);
   const fits = usePosterFit(ruler, lines, size.w, size.h);
+  const tail = { paddingBottom: tailOf(lines) * (fits[lines.length - 1]?.size || 0) };
 
   // ——— One loop for everything that turns. It sleeps when nothing does.
   const live = useRef({
@@ -248,7 +249,7 @@ const Stage: React.FC<StageProps> = ({ track, waiting, playing, loading, onToggl
     <div className="stage" ref={box} style={{ ['--s' as any]: `${S}px` }} data-loading={loading || !track || undefined} data-turned={turned || undefined} data-empty={!track || undefined}>
       <h1 className="sr">{name}</h1>
       <span className="stage__ruler" ref={ruler} aria-hidden="true" />
-      <div className="stage__poster" aria-hidden="true" key={`back-${main}`}>{poster('back')}</div>
+      <div className="stage__poster" aria-hidden="true" key={`back-${main}`} style={tail}>{poster('back')}</div>
 
       <div className="stage__record" style={{ left, top, width: S, height: S, visibility: S > 0 ? 'visible' : 'hidden' }}>
         <div
@@ -297,8 +298,8 @@ const Stage: React.FC<StageProps> = ({ track, waiting, playing, loading, onToggl
       </div>
 
       <div className="stage__front" ref={front} aria-hidden="true">
-        <div className="stage__poster stage__poster--casing">{poster('front')}</div>
-        <div className="stage__poster stage__poster--line">{poster('front')}</div>
+        <div className="stage__poster stage__poster--casing" style={tail}>{poster('front')}</div>
+        <div className="stage__poster stage__poster--line" style={tail}>{poster('front')}</div>
       </div>
       <div className="stage__arm" ref={arm} style={{ left: armGeometry.x, top: armGeometry.y, width: Math.max(0, armGeometry.L) }} aria-hidden="true"><i /></div>
     </div>
