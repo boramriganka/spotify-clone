@@ -1,3 +1,4 @@
+// The keys keep the app's first name, Spotify Neo. Changing them would lose everybody's likes and history.
 export const storage = {
   save: (key: string, data: any) => {
     try {

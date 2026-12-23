@@ -1,7 +1,12 @@
 import { AudiusProvider } from './AudiusProvider';
 import { JamendoProvider } from './JamendoProvider';
 import { iTunesProvider } from './iTunesProvider';
-import { MusicProvider, Track, Artist, Album, MediaItem } from './types';
+import { MusicProvider, Track, MediaItem } from './types';
+import { tidyTrack } from '../utils/tidyTitle';
+
+export interface ProviderCheck { name: string; answered: boolean; ms: number; songs: number }
+
+const CHECK_TIMEOUT_MS = 8000;
 
 class MusicService {
   private providers: MusicProvider[];
@@ -36,7 +41,24 @@ class MusicService {
     // Add iTunes as fallback
     combined.push(...itunesTracks);
 
-    return combined;
+    // Adapters stay as they are. Names are cleaned here, once, on the way in.
+    return combined.map(item => (item.type === 'track' ? tidyTrack(item) : item));
+  }
+
+  async searchTracks(query: string): Promise<Track[]> {
+    return (await this.search(query)).filter((i): i is Track => i.type === 'track');
+  }
+
+  /** Ask every source the same small question and time the answer. */
+  checkProviders(): Promise<ProviderCheck[]> {
+    return Promise.all(this.providers.map(async provider => {
+      const start = performance.now();
+      const songs = await Promise.race([
+        provider.searchTracks('love').then(found => found.length).catch(() => 0),
+        new Promise<number>(resolve => setTimeout(() => resolve(0), CHECK_TIMEOUT_MS)),
+      ]);
+      return { name: provider.name, answered: songs > 0, ms: Math.round(performance.now() - start), songs };
+    }));
   }
 
   async getTrack(id: string): Promise<Track | null> {

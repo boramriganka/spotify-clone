@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { BRAND } from '../brand';
 import { MusicProvider, Track, Artist, Album, Playlist } from './types';
 
 const AUDIUS_API_BASE = process.env.REACT_APP_AUDIUS_API_BASE || 'https://discoveryprovider.audius.co/v1';
@@ -9,7 +10,7 @@ export class AudiusProvider implements MusicProvider {
   private async fetch(endpoint: string, params: any = {}) {
     try {
       const response = await axios.get(`${AUDIUS_API_BASE}${endpoint}`, {
-        params: { ...params, app_name: 'SpotifyClone' }
+        params: { ...params, app_name: BRAND }
       });
       return response.data.data;
     } catch (error) {
@@ -106,6 +107,6 @@ export class AudiusProvider implements MusicProvider {
 
   async getStreamUrl(trackId: string): Promise<string | null> {
     const cleanId = trackId.replace('audius-', '');
-    return `${AUDIUS_API_BASE}/tracks/${cleanId}/stream?app_name=SpotifyClone`;
+    return `${AUDIUS_API_BASE}/tracks/${cleanId}/stream?app_name=${BRAND}`;
   }
 }

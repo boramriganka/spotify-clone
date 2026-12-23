@@ -1,4 +1,5 @@
-import { Track as ProviderTrack } from '../providers/types';
+import { PlayabilityStatus, Track as ProviderTrack } from '../providers/types';
+import { tidyTitle } from './tidyTitle';
 
 export type NeoTrack = {
   id: string;
@@ -12,6 +13,8 @@ export type NeoTrack = {
   durationMs?: number | null; // ms compatibility
   genre?: string | null;
   source?: 'itunes' | 'audius' | 'jamendo' | 'local' | 'unknown';
+  playability?: PlayabilityStatus;
+  originalName?: string; // What the file called it, when that differs from `name`
   raw?: any;
 };
 
@@ -63,10 +66,15 @@ export const normalizeTrack = (track: any): NeoTrack | null => {
   const stableId = getStableTrackId(track);
   if (!stableId) return null;
 
+  const givenName = track.name || track.trackName || 'Unknown Track';
+  const artist = track.artist || track.artistName || 'Unknown Artist';
+  const name = tidyTitle(givenName, artist);
+  const originalName = track.originalName || (name !== givenName ? givenName : undefined);
+
   return {
     id: stableId,
-    name: track.name || track.trackName || 'Unknown Track',
-    artist: track.artist || track.artistName || 'Unknown Artist',
+    name,
+    artist,
     album: track.album || track.collectionName || null,
     image: track.image || track.artworkUrl100 || track.artworkUrl60 || null,
     artwork: track.artwork || track.image || track.artworkUrl100 || null,
@@ -75,6 +83,8 @@ export const normalizeTrack = (track: any): NeoTrack | null => {
     durationMs: track.durationMs || track.trackTimeMillis || (track.duration ? track.duration * 1000 : null),
     genre: track.genre || track.primaryGenreName || null,
     source: track.provider || (track.kind === 'song' ? 'itunes' : 'unknown'),
+    ...(track.playability ? { playability: track.playability } : {}),
+    ...(originalName ? { originalName } : {}),
     raw: track
   };
 };

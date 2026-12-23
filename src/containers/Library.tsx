@@ -1,64 +1,51 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useSelector } from 'react-redux';
-import { RootState } from '../store';
 import { useNavigate } from 'react-router-dom';
-import MediaCard from '../components/MediaCard/MediaCard';
-import { Heart } from 'lucide-react';
-import './Playlist.scss';
-import './Library.scss';
+import { RootState } from '../store';
+import { pageTitle } from '../brand';
+import { useQueueActions } from '../core/queue/useQueue';
+import { useUserPlaylists } from '../hooks/useUserPlaylists';
+import { saveUserPlaylist } from '../providers/localProvider';
+import { plural } from '../utils/time';
+import Crate from '../components/Crate/Crate';
+import Ways from '../components/Ways';
 
 const Library: React.FC = () => {
   const navigate = useNavigate();
-  const { likedTrackIds, tracksById, recentlyPlayedIds, createdPlaylistIds, playlistsById } = useSelector((state: RootState) => state.player);
+  const playlists = useUserPlaylists();
+  const { startPlaybackFromContext } = useQueueActions();
+  const { likedTrackIds, recentlyPlayedIds, tracksById } = useSelector((state: RootState) => state.player);
+  const currentId = useSelector((state: RootState) => state.playback.currentTrack?.id);
+  const [name, setName] = useState('');
+  const lately = recentlyPlayedIds.map(id => tracksById[id]).filter(Boolean).slice(0, 20);
 
-  const likedTracks = likedTrackIds.map(id => tracksById[id]).filter(Boolean);
-  const recentlyPlayed = recentlyPlayedIds.map(id => tracksById[id]).filter(Boolean);
-  const createdPlaylists = createdPlaylistIds.map(id => playlistsById[id]).filter(Boolean);
+  const create = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (name.trim()) navigate(`/playlist/${saveUserPlaylist(name.trim()).id}`);
+  };
 
   return (
-    <div className="library-screen playlist-screen">
-      <Helmet>
-        <title>Your Library — Spotify Neo</title>
-      </Helmet>
-      <header className="playlist-header">
-        <div className="header-bg" />
-        <div className="header-content">
-          <h1>Your Library</h1>
-        </div>
-      </header>
-
-      <div className="library-content">
-        <div className="library-grid">
-
-          <div className="liked-songs-card" onClick={() => navigate('/liked')}>
-            <div className="liked-icon">
-              <Heart fill="white" size={48} />
-            </div>
-            <div className="liked-info">
-              <span className="liked-title">Liked Songs</span>
-              <span className="liked-count">{likedTrackIds.length} songs</span>
-            </div>
-          </div>
-
-          {createdPlaylists.map(playlist => (
-            <MediaCard
-              key={playlist.id}
-              item={playlist}
-              onClick={() => navigate(`/playlist/${playlist.id}`)}
-            />
-          ))}
-
-          {recentlyPlayed.slice(0, 10).map(track => (
-            <MediaCard
-              key={track.id}
-              item={track}
-              onClick={() => navigate(`/search?q=${encodeURIComponent(track.name)}`)}
-            />
-          ))}
-
-        </div>
-      </div>
+    <div className="page library">
+      <Helmet><title>{pageTitle('Library')}</title></Helmet>
+      <header className="page__head"><h1 className="page__title">Library</h1></header>
+      <Ways ways={[
+        { name: 'Liked songs', note: plural(likedTrackIds.length, 'song'), to: '/liked' },
+        ...playlists.map(p => ({ name: p.name, note: plural(p.tracks.length, 'song'), to: `/playlist/${p.id}` })),
+      ]} />
+      <form className="library__new" onSubmit={create}>
+        <input className="field" aria-label="Name for a new playlist" placeholder="Name a new playlist" value={name} onChange={e => setName(e.target.value)} />
+        <button type="submit" className="b" disabled={!name.trim()}>Make it</button>
+      </form>
+      {lately.length > 0 && (
+        <section className="library__lately">
+          <h2>Played lately</h2>
+          <Crate
+            tracks={lately} activeId={currentId} label="Played lately"
+            onPick={t => startPlaybackFromContext({ sourceType: 'manual', sourceId: 'crate-lately', tracks: lately, startTrackId: t.id })}
+          />
+        </section>
+      )}
     </div>
   );
 };

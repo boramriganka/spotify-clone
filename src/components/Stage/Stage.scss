@@ -1,0 +1,212 @@
+.stage {
+  // Its parent is a flex box, which is what gives it a height to measure.
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+
+  &__ruler {
+    position: absolute;
+    width: max-content; // or a narrow wall would squeeze the thing we measure with
+    visibility: hidden;
+    white-space: nowrap;
+    font: 850 100px/1 var(--sans);
+    letter-spacing: -0.045em;
+  }
+
+  // The wall: the name as large as the room allows, stepped from left to right.
+  &__poster {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font: 850 100px/1 var(--sans);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  // Anything in em belongs here, where the size is set. On the poster it would be inherited as pixels.
+  &__line {
+    display: block;
+    letter-spacing: -0.045em;
+    // Capitals sit below the top of their box and descenders hang under it. Let both show.
+    padding-block: 0.02em;
+    overflow: visible;
+
+    &--first { align-self: flex-start; margin-left: -0.04em; }
+    &--middle { align-self: center; }
+    &--last { align-self: flex-end; }
+    &--only { margin-block: auto; align-self: center; }
+  }
+
+  // Outline is the promise, fill is the delivery: hollow while the song is on its way.
+  &__ink {
+    display: inline-block;
+    color: var(--ink);
+    -webkit-text-stroke: 0 var(--ink);
+    paint-order: stroke fill;
+    animation: rise 0.7s var(--out) backwards;
+  }
+
+  &[data-loading] &__ink {
+    color: var(--ground);
+    -webkit-text-stroke: 4px var(--quiet);
+  }
+
+  // Where the record stands in the way, the letters carry on across it as a line. The line has a casing
+  // in the colour of the wall, so it shows on any cover. Point at the record and it leaves the art alone.
+  &__front { position: absolute; inset: 0; pointer-events: none; transition: opacity var(--regular); }
+  &__front { color: transparent; }
+  &__poster--casing &__line { -webkit-text-stroke: max(3.5px, 0.014em) var(--ground); }
+  &__poster--line &__line { -webkit-text-stroke: max(1.25px, 0.005em) var(--ink); }
+
+  &[data-loading] &__front,
+  &[data-turned] &__front,
+  &[data-turned] &__arm { opacity: 0; }
+  @media (hover: hover) { &__record:hover ~ &__front { opacity: 0; } }
+
+  &__record { position: absolute; }
+  &[data-empty] &__disc { display: none; }
+  &[data-empty] &__cover { background: var(--ground); box-shadow: inset 0 0 0 1px var(--rule); }
+
+  &__disc {
+    position: absolute;
+    border-radius: 50%;
+    cursor: grab;
+    touch-action: pan-y;
+    will-change: transform;
+    box-shadow: 0 0 0 1px var(--rule), 0 calc(var(--s) * 0.02) calc(var(--s) * 0.06) rgb(0 0 0 / 30%);
+
+    &:active { cursor: grabbing; }
+
+    canvas,
+    svg,
+    .stage__sheen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    canvas { will-change: transform; }
+
+    // Colour is only a key: the accent always means "you are here".
+    circle {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5px;
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  // Light stays where it is while the disc turns under it.
+  &__sheen {
+    background:
+      conic-gradient(from 20deg, transparent 0 4%, rgb(255 255 255 / 15%) 9%, transparent 15% 50%, rgb(255 255 255 / 11%) 58%, transparent 66%);
+    mask: radial-gradient(closest-side, transparent calc(var(--label) * 2 + 1%), #000 calc(var(--label) * 2 + 2%) 97%, transparent 98%);
+  }
+
+  &__sleeve {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: perspective(1600px) rotateY(0deg);
+    transition: transform 0.6s var(--out);
+    // Only the disc side of the sleeve casts anything. It is lying on the wall, not floating.
+    box-shadow: calc(var(--s) * 0.02) 0 calc(var(--s) * 0.05) calc(var(--s) * -0.012) rgb(0 0 0 / 50%);
+  }
+
+  &[data-turned] &__sleeve { transform: perspective(1600px) rotateY(-180deg); }
+
+  &__face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    backface-visibility: hidden;
+
+    &--back {
+      transform: rotateY(180deg);
+      background: var(--ink);
+      color: var(--ground);
+    }
+  }
+
+  &__cover,
+  &__cover-in { position: absolute; inset: 0; display: block; background: var(--wash); }
+
+  // One line cuts the title, and it is the arm.
+  &__arm {
+    position: absolute;
+    height: 4px;
+    margin-top: -2px;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px var(--ground); // cased like the letters, or it vanishes where it crosses them
+    transform-origin: 0 50%;
+    pointer-events: none;
+    transition: opacity var(--quick);
+
+    &::before { // counterweight
+      content: '';
+      position: absolute;
+      left: -34px;
+      top: -6px;
+      width: 26px;
+      height: 16px;
+      background: var(--ink);
+      box-shadow: 0 0 0 2px var(--ground);
+    }
+
+    &::after { // pivot
+      content: '';
+      position: absolute;
+      left: -11px;
+      top: -9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 2px var(--ground), inset 0 0 0 6px var(--ink), inset 0 0 0 8px var(--ground);
+    }
+
+    i { // head shell
+      position: absolute;
+      right: -6px;
+      top: -5px;
+      width: 30px;
+      height: 14px;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--ground);
+    }
+  }
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+  padding: 7%;
+  overflow: auto;
+  font-family: var(--serif);
+  line-height: 1.38;
+  --rule2: currentColor;
+
+  p + p { margin-top: 0.7em; }
+  cite { font-style: normal; font-weight: 600; }
+  a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+  &__lead { font-size: 1.35em; line-height: 1.2; letter-spacing: -0.012em; }
+  &__raw { font: 400 14px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  &__acts { display: flex; justify-content: space-between; gap: 16px; }
+  :focus-visible { outline-color: var(--ground); }
+}
+
+@keyframes rise {
+  from { transform: translateY(14%); opacity: 0; }
+}

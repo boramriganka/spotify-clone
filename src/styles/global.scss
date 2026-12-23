@@ -1,131 +1,195 @@
 @import './tokens.scss';
 @import './mixins.scss';
 
-// Import component styles
-@import '../components/Sidebar/Sidebar.scss';
-@import '../components/BottomNav/BottomNav.scss';
-@import '../components/AccountDrawer/AccountDrawer.scss';
-@import '../components/MediaCard/MediaCard.scss';
-@import '../components/TrackRow/TrackRow.scss';
-@import '../components/HorizontalShelf/HorizontalShelf.scss';
-@import '../components/MiniPlayer/MiniPlayer.scss';
-@import '../components/FullPlayer/FullPlayer.scss';
-@import '../components/BottomSheet/BottomSheet.scss';
-@import '../components/FullPlayer/BottomSheetContent.scss';
+*,
+*::before,
+*::after { box-sizing: border-box; min-width: 0; }
 
-// Import layout and screen styles
-@import '../layouts/AppShell.scss';
-@import '../containers/Home.scss';
-@import '../containers/Search.scss';
-@import '../containers/Playlist.scss';
-@import '../containers/Artist.scss';
-@import '../containers/Settings.scss';
-@import '../containers/Library.scss';
+html { scroll-padding-top: calc(var(--top) + 16px); -webkit-text-size-adjust: 100%; background: var(--ground); }
 
-* {
-  box-sizing: border-box;
+body {
   margin: 0;
-  padding: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 440 16px/1.45 var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  background-color: var(--dark-grey);
-  color: var(--text-primary);
-  font-family: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; }
+
+h1, h2, h3 {
+  font-family: var(--serif);
+  font-weight: 330;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+h2 { font-size: clamp(28px, 3vw, 44px); }
+
+button, input, select { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-decoration: none; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  height: 100vh;
-  width: 100vw;
-  letter-spacing: -0.1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-button {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font-family: inherit;
-  outline: none;
-  display: flex;
+.skip {
+  position: absolute;
+  left: -999px;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--ground);
+
+  &:focus { left: 8px; top: 8px; }
+}
+
+.lead {
+  max-width: 46ch;
+  font: 360 clamp(20px, 1.7vw, 26px)/1.35 var(--serif);
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+}
+
+// The one button.
+.b {
+  display: inline-flex;
   align-items: center;
-  transition: color var(--transition-sm), transform var(--transition-xs), opacity var(--transition-sm);
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--ink);
+  font: 520 15px/1.2 var(--sans);
+  white-space: nowrap;
+  transition: background-color var(--quick), color var(--quick), transform var(--quick);
 
-  &:hover { opacity: 0.9; }
-  &:active { transform: scale(0.94); opacity: 0.8; }
-  &:focus-visible {
-    outline: 2px solid var(--spotify-green);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  &:hover, &[aria-pressed='true'], &--on { background: var(--ink); color: var(--ground); }
+  &:active { transform: translateY(1px); }
+  &:disabled { opacity: 0.4; pointer-events: none; }
+  &--on:hover { opacity: 0.86; }
+}
+
+// The one link. Its line enters from the left and leaves to the right.
+.link {
+  display: inline-block;
+  padding-block: 4px;
+  font: 520 15px/1.4 var(--sans);
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 3px) / 100% 1px no-repeat;
+  transition: background-size var(--regular) var(--out);
+
+  &:hover { animation: line-through-and-back 0.5s var(--out); }
+  &[aria-pressed='true'] { background-size: 100% 3px; }
+}
+
+@keyframes line-through-and-back {
+  0% { background-size: 100% 1px; background-position: 100% calc(100% - 3px); }
+  49% { background-size: 0 1px; background-position: 100% calc(100% - 3px); }
+  50% { background-size: 0 1px; background-position: 0 calc(100% - 3px); }
+  100% { background-size: 100% 1px; background-position: 0 calc(100% - 3px); }
+}
+
+// Choices in a row, like words in a sentence.
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  align-items: baseline;
+
+  button {
+    position: relative;
+    min-height: 44px;
+    font: 480 15px/1.2 var(--sans);
+    color: var(--quiet);
+    transition: color var(--quick);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 9px;
+      height: 2px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: 100% 0;
+      transition: transform var(--regular) var(--out);
+    }
+
+    &:hover { color: var(--ink); }
+    &[aria-pressed='true'] { color: var(--ink); }
+    &[aria-pressed='true']::after { transform: none; transform-origin: 0 0; }
   }
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-  transition: color var(--transition-sm);
+input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+
+  --track: linear-gradient(var(--accent), var(--accent)) 0 50% / calc(var(--p, 0) * 100%) 3px no-repeat, linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
+
+  &::-webkit-slider-runnable-track { height: 22px; background: var(--track); }
+  &::-moz-range-track { height: 22px; background: var(--track); }
+  &::-webkit-slider-thumb { appearance: none; width: 8px; height: 22px; border: 0; border-radius: 0; background: var(--ink); transition: transform var(--quick); }
+  &::-moz-range-thumb { width: 8px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
+  &:active::-webkit-slider-thumb { transform: scaleY(1.2); }
 }
 
-ul { list-style: none; }
+input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--ink);
+  cursor: pointer;
 
-img {
-  display: block;
-  max-width: 100%;
-  color: transparent;
-}
-
-// Utility classes
-.spotify-green { color: var(--spotify-green) !important; }
-.text-secondary { color: var(--text-secondary); }
-.text-muted { color: var(--text-muted); }
-
-// Scrollable container
-.scroll-container {
-  overflow-y: auto;
-  overflow-x: hidden;
-  @include scrollbar;
-}
-
-// Premium card hover base
-.card-hover {
-  transition: transform var(--transition-md), box-shadow var(--transition-md), background-color var(--transition-md);
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
+  &::after {
+    content: '';
+    width: 13px;
+    height: 7px;
+    border: solid var(--ink);
+    border-width: 0 0 2px 2px;
+    transform: translateY(-2px) rotate(-45deg) scale(0);
+    transition: transform var(--quick);
   }
+
+  &:checked::after { transform: translateY(-2px) rotate(-45deg) scale(1); }
 }
 
-// Skeleton loading animation
-@keyframes skeleton-pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  outline: 0;
+
+  &::placeholder { color: var(--quiet); opacity: 1; }
+  &:focus { border-bottom-width: 2px; padding-bottom: 7px; }
 }
 
-.skeleton {
-  background: linear-gradient(90deg, var(--surface-grey) 25%, var(--elevated-grey) 50%, var(--surface-grey) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-pulse 1.5s ease-in-out infinite;
-  border-radius: var(--radius-sm);
-}
-
-// Fade in animation for loaded content
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.fade-in {
-  animation: fade-in 0.4s var(--ease-out) both;
-}
-
-// Green pulse for active elements
-@keyframes green-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 var(--spotify-green-glow); }
-  50% { box-shadow: 0 0 0 8px transparent; }
-}
-
-// Stagger helper for lists
-@for $i from 1 through 20 {
-  .stagger-#{$i} { animation-delay: #{$i * 0.05}s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

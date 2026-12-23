@@ -1,0 +1,69 @@
+@import '../../styles/mixins.scss';
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: var(--top);
+  padding-inline: var(--gut);
+  background: var(--ground);
+
+  &__brand { font: 700 17px/1 var(--sans); font-stretch: 78%; letter-spacing: -0.005em; white-space: nowrap; }
+
+  &__nav, &__small {
+    display: flex;
+    margin-right: -12px;
+
+    a, button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding-inline: 12px;
+      font: 480 15px/1 var(--sans);
+    }
+
+    a::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      height: 2px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: 100% 0;
+      transition: transform var(--regular) var(--out);
+    }
+
+    a:hover::after, a.active::after { transform: none; transform-origin: 0 0; }
+  }
+
+  &__small { display: none; }
+
+  &__menu {
+    position: fixed;
+    inset: var(--top) 0 0;
+    padding: 12px var(--gut);
+    background: var(--ground);
+    overflow: auto;
+
+    a {
+      display: block;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--rule);
+      font: 330 42px/1.1 var(--serif);
+      letter-spacing: -0.03em;
+    }
+    a.active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+  }
+
+  @include narrow {
+    &__nav { display: none; }
+    &__small { display: flex; }
+  }
+}

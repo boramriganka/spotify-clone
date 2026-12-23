@@ -1,0 +1,16 @@
+@import '../../styles/mixins.scss';
+
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 48px clamp(28px, 4vw, 72px);
+  align-items: start;
+
+  &--one { grid-template-columns: minmax(0, 1fr); }
+
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+  header p { color: var(--quiet); font-size: 15px; white-space: nowrap; }
+  &__none { padding-block: 20px; color: var(--quiet); }
+
+  @media (max-width: 1000px) { grid-template-columns: minmax(0, 1fr); }
+}

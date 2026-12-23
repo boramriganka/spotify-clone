@@ -1,0 +1,39 @@
+@import '../../styles/mixins.scss';
+
+// The room turned inside out, so it is clearly in front of it.
+.queue {
+  position: fixed;
+  inset: 0 0 var(--bar) auto;
+  z-index: 50;
+  width: min(460px, 100%);
+  padding: 14px 28px 40px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ink);
+  color: var(--ground);
+
+  :focus-visible { outline-color: var(--ground); }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; }
+  &__sum { margin-bottom: 14px; font-size: 15px; }
+
+  li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 2px;
+
+    > button:first-child { min-height: 60px; }
+    b, button span { @include truncate; display: block; }
+    b { font: 560 16px/1.3 var(--sans); }
+    span { font-size: 15px; }
+    button:first-child:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+    i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ground); }
+  }
+
+  &__drop { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; }
+
+  @include narrow { bottom: 0; z-index: 70; }
+}

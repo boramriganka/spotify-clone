@@ -1,110 +1,84 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronRight, ArrowLeft, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import './Settings.scss';
+import React, { useState } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../store';
+import { pageTitle } from '../brand';
+import { CROSSFADES, setPreferences } from '../core/settings/preferencesSlice';
+import { SHORTCUTS } from '../hooks/useShortcuts';
+import { ProviderCheck, musicService } from '../providers';
+import { plural } from '../utils/time';
+
+const NAMES: Record<string, string> = { audius: 'Audius', jamendo: 'Jamendo', itunes: 'iTunes' };
+const GIVES: Record<string, string> = { audius: 'Full songs', jamendo: 'Full songs', itunes: 'Previews' };
 
 const Settings: React.FC = () => {
-  const navigate = useNavigate();
-  const [toggles, setToggles] = useState(() => {
-    const saved = localStorage.getItem('spotify_settings_toggles');
-    return saved ? JSON.parse(saved) : {
-      privateSession: false,
-      autoplay: true,
-      gapless: true,
-      dataSaver: false,
-      downloadWifiOnly: true,
-      normalizeVolume: true,
-      showCanvas: true,
-      preferFullSongs: true,
-      hidePreviews: false,
-    };
-  });
+  const dispatch = useDispatch();
+  const preferences = useSelector((state: RootState) => state.preferences);
+  const [checks, setChecks] = useState<ProviderCheck[] | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  useEffect(() => {
-    localStorage.setItem('spotify_settings_toggles', JSON.stringify(toggles));
-  }, [toggles]);
-
-  const handleToggle = (key: string) => {
-    setToggles((prev: any) => ({ ...prev, [key]: !prev[key] }));
+  const check = async () => { setChecking(true); setChecks(await musicService.checkProviders()); setChecking(false); };
+  const clear = () => {
+    if (!window.confirm('Clear likes, playlists, history and settings from this browser? This cannot be undone.')) return;
+    localStorage.clear();
+    window.location.assign('/');
   };
 
-  const sections = [
-    {
-      title: 'Spotify Neo Experience',
-      items: [
-        { label: 'Prefer full songs', type: 'toggle', key: 'preferFullSongs', subtitle: 'Prioritize Audius/Jamendo over iTunes' },
-        { label: 'Hide preview-only tracks', type: 'toggle', key: 'hidePreviews' },
-        { label: 'Provider status', type: 'link', action: () => navigate('/debug/providers') },
-      ]
-    },
-    {
-      title: 'Account',
-      items: [
-        { label: 'Private session', type: 'toggle', key: 'privateSession', subtitle: 'Hide your listening activity' },
-        { label: 'Profile', type: 'link' },
-      ]
-    },
-    {
-      title: 'Playback',
-      items: [
-        { label: 'Autoplay', type: 'toggle', key: 'autoplay', subtitle: 'Keep the music playing when yours ends' },
-        { label: 'Gapless playback', type: 'toggle', key: 'gapless' },
-        { label: 'Normalize volume', type: 'toggle', key: 'normalizeVolume' },
-      ]
-    },
-    {
-      title: 'Data Saver',
-      items: [
-        { label: 'Data Saver', type: 'toggle', key: 'dataSaver', subtitle: 'Reduces data usage' },
-        { label: 'Download over Wi-Fi only', type: 'toggle', key: 'downloadWifiOnly' },
-      ]
-    },
-    {
-      title: 'Content and display',
-      items: [
-        { label: 'Show Canvas', type: 'toggle', key: 'showCanvas' },
-        { label: 'Explicit content', type: 'link' },
-      ]
-    },
-  ];
-
   return (
-    <div className="settings-screen">
-      <header className="settings-header">
-        <button className="back-btn" onClick={() => navigate(-1)}><ArrowLeft size={24} /></button>
-        <h1>Settings</h1>
-        <button className="search-btn"><Search size={24} /></button>
-      </header>
+    <div className="page settings">
+      <Helmet><title>{pageTitle('Settings')}</title></Helmet>
+      <header className="page__head"><h1 className="page__title">Settings</h1></header>
 
-      <div className="settings-content scroll-container">
-        {sections.map((section) => (
-          <div key={section.title} className="settings-section">
-            <h2>{section.title}</h2>
-            {section.items.map((item: any) => (
-              <div key={item.label} className="settings-item" onClick={() => {
-                  if (item.type === 'toggle') handleToggle(item.key);
-                  if (item.action) item.action();
-              }}>
-                <div className="item-text">
-                  <span className="label">{item.label}</span>
-                  {item.subtitle && <span className="subtitle">{item.subtitle}</span>}
-                </div>
-                {item.type === 'toggle' ? (
-                  <div className={`toggle-switch ${toggles[item.key] ? 'active' : ''}`}>
-                    <div className="toggle-thumb" />
-                  </div>
-                ) : item.type === 'status' ? (
-                  <span className="status-text">{item.status}</span>
-                ) : (
-                  <ChevronRight size={20} color="var(--text-secondary)" />
-                )}
-              </div>
+      <section>
+        <h2>Between records</h2>
+        <div>
+          <div className="words" role="group" aria-label="Crossfade">
+            {CROSSFADES.map(s => (
+              <button key={s} type="button" aria-pressed={preferences.crossfade === s} onClick={() => dispatch(setPreferences({ crossfade: s }))}>{s ? `${s} seconds` : 'Clean cut'}</button>
             ))}
           </div>
-        ))}
+          <p>How long one song overlaps the next. The colours of the room overlap for exactly as long.</p>
+        </div>
+      </section>
 
-        <button className="logout-btn" onClick={() => { localStorage.clear(); navigate('/'); }}>Log out</button>
-      </div>
+      <section>
+        <h2>What you see</h2>
+        <div>
+          <label><input type="checkbox" checked={preferences.preferFull} disabled={preferences.hidePreviews} onChange={e => dispatch(setPreferences({ preferFull: e.target.checked }))} /><span>Full songs first<small>Previews go to the end of every crate and search.</small></span></label>
+          <label><input type="checkbox" checked={preferences.hidePreviews} onChange={e => dispatch(setPreferences({ hidePreviews: e.target.checked }))} /><span>Hide previews<small>Only show songs you can hear to the end.</small></span></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Sources</h2>
+        <div>
+          <dl aria-live="polite">
+            {Object.keys(NAMES).map(name => {
+              const result = checks?.find(c => c.name === name);
+              return (
+                <div key={name}>
+                  <dt>{NAMES[name]}</dt>
+                  <dd>{checking ? 'Asking' : !result ? GIVES[name] : result.answered ? `Answered in ${result.ms} ms with ${plural(result.songs, 'song')}` : 'No answer'}</dd>
+                </div>
+              );
+            })}
+          </dl>
+          <button type="button" className="b" onClick={check} disabled={checking}>{checks ? 'Check again' : 'Check them now'}</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Keys</h2>
+        <dl>{SHORTCUTS.map(([key, what]) => <div key={key}><dt>{key}</dt><dd>{what}</dd></div>)}</dl>
+      </section>
+
+      <section>
+        <h2>This browser</h2>
+        <div>
+          <p>Likes, playlists and history are kept here and nowhere else. There is no account.</p>
+          <button type="button" className="b" onClick={clear}>Clear everything</button>
+        </div>
+      </section>
     </div>
   );
 };

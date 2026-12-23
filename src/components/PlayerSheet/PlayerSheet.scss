@@ -1,0 +1,54 @@
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--ground);
+  box-shadow: 0 -1px 0 var(--rule);
+
+  &__mini {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    height: var(--mini);
+    padding: 0 16px 0 78px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  &__line { position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent); transform-origin: 0 0; transition: transform 0.25s linear; }
+
+  &__cover { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+
+  &__full {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 16px max(16px, env(safe-area-inset-bottom));
+
+    // While the cover is travelling it is not also standing on the stage.
+    &[data-flying] .stage__sleeve,
+    &[data-flying] .stage__front { visibility: hidden; }
+  }
+
+  &__head {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex: none;
+    height: 56px;
+    touch-action: none;
+    cursor: grab;
+
+    &::before { content: ''; position: absolute; left: 50%; top: 12px; width: 44px; height: 4px; margin-left: -22px; background: var(--quiet); }
+  }
+
+  &__stage { display: flex; flex: 1 1 0; min-height: 200px; }
+}

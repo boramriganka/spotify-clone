@@ -1,7 +1,8 @@
 import { musicService } from '../providers';
 import { Track } from '../providers/types';
 
-export const aiDjService = {
+/** Turns a mood into a search. Keyword matching, not a model. */
+export const moodService = {
   parsePrompt: async (prompt: string): Promise<{ tracks: Track[], vibe: string }> => {
     const lowercasePrompt = prompt.toLowerCase();
     let query = prompt;

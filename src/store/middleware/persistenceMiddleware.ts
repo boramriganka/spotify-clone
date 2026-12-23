@@ -1,8 +1,10 @@
-import { Middleware, AnyAction } from '@reduxjs/toolkit';
+import { Middleware } from '@reduxjs/toolkit';
 import { playbackPersistence } from '../../core/persistence/playbackPersistence';
 import { setTrack, setStatus, setPosition } from '../../core/player/playbackSlice';
 import { setQueue, setCurrentIndex } from '../../core/queue/queueSlice';
 import { toggleLike } from '../../store/slices/playerSlice';
+import { persistenceService } from '../../services/persistenceService';
+import { storage } from '../../core/persistence/storage';
 
 const SAVE_INTERVAL_MS = 10000; // Throttle checkpoint saves to every 10 seconds
 
@@ -62,6 +64,13 @@ export const createPersistenceMiddleware = (): Middleware => {
           }
       }
     }
+
+    if (setTrack.match(action) && action.payload) {
+      const { recentlyPlayedIds, tracksById } = state.player;
+      persistenceService.setRecentlyPlayed(recentlyPlayedIds.map((id: string) => tracksById[id]).filter(Boolean));
+    }
+
+    if (type.startsWith('preferences/')) storage.save('preferences', state.preferences);
 
     // Legacy player slice persistence
     if (toggleLike.match(action)) {

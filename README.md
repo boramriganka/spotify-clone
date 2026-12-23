@@ -1,10 +1,12 @@
 <div align="center">
 
-# 🎧 Spotify Neo — Music Explorer
+# 💿 Runout
 
-**A full-featured, multi-surface music streaming experience built with React, TypeScript & Redux.**
+**A record player for the web, built with React, TypeScript & Redux.**
 
-Aggregate real music from multiple open providers, play full tracks through a custom audio engine, build your library, and let the **AI DJ** and **Music DNA** engine read your taste — all wrapped in a polished, responsive interface.
+Named after the last stretch of groove beside the label, which the needle only reaches if you hear the whole song. Formerly Spotify Neo.
+
+One record at a time, standing inside its own name, in a room painted with the colours of its cover. Real music from several open providers, with full songs and previews side by side.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-4-3178C6?logo=typescript&logoColor=white)
@@ -18,60 +20,30 @@ Aggregate real music from multiple open providers, play full tracks through a cu
 
 ## ✨ Highlights
 
-- 🎵 **Real music, multiple sources** — searches and streams from **Audius**, **Jamendo** and **iTunes** in parallel, ranking full playable songs ahead of 30-second previews.
-- 🔊 **Custom audio engine** — gapless playback, queue, shuffle, repeat, volume and progress control, wired through a dedicated playback core (not just an `<audio>` tag).
-- 🖥️ **Multi-surface player** — a docked desktop player, an expandable Now Playing panel, a full-screen player, and a mobile mini-player + bottom navigation.
-- 🤖 **AI DJ** — describe a vibe in plain language ("lofi beats for late-night coding") and get a generated queue tuned to it.
-- 🧬 **Music DNA** — analyses your listening + likes into a shareable taste "personality" card with recommendations.
-- 📚 **Your library** — like songs, build playlists, and jump back into recently played, all persisted locally.
-- 📱 **Fully responsive** — desktop sidebar layout adapts to a mobile-first navigation with touch-friendly sheets.
+- 💿 **The record is the player** — a full song is grooved to the middle, a preview only at the edge. Turn the disc by hand to move through the song, press the sleeve to read its back.
+- 🎨 **The album owns the room** — five colours are read from the cover in a worker, corrected until all text passes contrast, and set as one group of tokens. Every surface follows, light or dark.
+- 🔀 **Sound and colour cross over together** — two audio decks and one published number. Set the overlap to a clean cut, 0.9, 4 or 8 seconds in Settings.
+- 📏 **Length you can see** — records in a crate are as wide as they are long, previews are thin spines, and the line under every song in a list is drawn to scale.
+- 🎵 **Real music, multiple sources** — searches **Audius**, **Jamendo** and **iTunes** in parallel. Names are cleaned on the way in ("_Low_Tide__FULL_VIDEO_Song" becomes "Low Tide"), with the original kept.
+- 📚 **Your library** — likes, playlists, history and a Taste page that shows the covers before it counts them, all kept in the browser.
+- 📱 **One drag on a phone** — the mini player grows into the full player under your finger and can be caught half way.
+- ⌨️ **Keyboard and media keys** — Space, arrows, M and /, plus the system media controls. Reduced motion is respected.
 
 ---
 
 ## 🖼️ Screenshots
 
-### Home / Discover
-Personalised greeting, quick-pick tiles and horizontally scrolling shelves for recently played and new releases.
+The records in these pictures are invented test data.
 
-![Home](screenshots/home.png)
-
-### Search
-Aggregated results across providers with type filters (Full Songs, Artists, Playlists, Albums, Previews) and a Browse-all category grid.
-
-![Search results](screenshots/search-results.png)
-
-### Now Playing
-A docked player with full transport controls, plus an expandable **Now Playing** panel showing artist info and credits.
-
-| Docked player | Now Playing panel |
+| The record page | The same page, another record |
 | :---: | :---: |
-| ![Now playing](screenshots/now-playing.png) | ![Now Playing panel](screenshots/now-playing-panel.png) |
+| ![Record page in yellow](screenshots/record.png) | ![Record page in maroon](screenshots/record-dark.png) |
 
-### Liked Songs & Library
-Your saved tracks and everything you've collected in one place.
-
-| Liked Songs | Your Library |
+| The back of the sleeve | Full songs and previews side by side |
 | :---: | :---: |
-| ![Liked songs](screenshots/liked-songs.png) | ![Library](screenshots/library.png) |
+| ![Sleeve notes](screenshots/sleeve-notes.png) | ![Search results](screenshots/side-by-side.png) |
 
-### Artist Page
-Verified-artist header, monthly listeners and a popular-tracks list.
-
-![Artist](screenshots/artist.png)
-
-### AI DJ & Music DNA
-Prompt-driven queue generation and an AI-styled analysis of your taste.
-
-| AI DJ | Music DNA |
-| :---: | :---: |
-| ![AI DJ](screenshots/ai-dj.png) | ![Music DNA](screenshots/music-dna.png) |
-
-### Settings & Mobile
-Granular playback/provider preferences, and the mobile-first responsive layout.
-
-| Settings | Mobile |
-| :---: | :---: |
-| ![Settings](screenshots/settings.png) | <img src="screenshots/mobile-home.png" width="300" alt="Mobile home" /> |
+<div align="center"><img src="screenshots/phone.png" width="300" alt="The record page on a phone" /></div>
 
 ---
 
@@ -82,9 +54,9 @@ Granular playback/provider preferences, and the mobile-first responsive layout.
 | UI | React 18 + TypeScript |
 | State | Redux Toolkit (with localStorage persistence middleware) |
 | Routing | React Router v6 |
-| Styling | Sass / SCSS modules |
+| Styling | Sass / SCSS, with Archivo and Newsreader self-hosted (SIL OFL) |
 | Animation | Framer Motion |
-| Icons | Lucide + React Icons |
+| Icons | Lucide |
 | Data | Audius, Jamendo & iTunes public APIs (via Axios) |
 | Tooling | Create React App, Playwright |
 
@@ -103,22 +75,25 @@ src/
 │   ├── localProvider.ts    # User playlists / local data
 │   └── index.ts            # MusicService — searches all providers, ranks results
 ├── core/
-│   ├── player/       # Playback controller + slice
-│   ├── queue/        # Queue management + shuffle
+│   ├── player/       # Engine (two decks), crossfade number, playback slice
+│   ├── color/        # Palette extraction, contrast, worker, cache
+│   ├── queue/        # Queue, shuffle, repeat
+│   ├── settings/     # Preferences
 │   └── persistence/  # Storage helpers
-├── components/       # Player surfaces, cards, nav, sheets, rows…
-│   ├── DesktopPlayer/  MiniPlayer/  FullPlayer/  NowPlayingPanel/
-│   ├── Sidebar/  BottomNav/  BottomSheet/  CreateSheet/
-│   └── MediaCard/  TrackRow/  HorizontalShelf/  AudioEngine.tsx
-├── containers/       # Screens: Home, Search, Library, Playlist,
-│                     #          Artist, MusicDna, AiDj, Settings
-├── layouts/          # AppShell (sidebar + player + overlays)
-├── services/         # aiService (AI DJ / DNA), persistenceService
+├── components/
+│   ├── Room/         # Reads the crossfade number and paints the tokens
+│   ├── Stage/        # Poster title, disc, sleeve, tonearm
+│   ├── Crate/        # Records on edge, as wide as they are long
+│   ├── PlayerBar/  PlayerSheet/  QueuePanel/  SeekBar/
+│   └── TrackList/  SideBySide/  Cover/  TopBar/  Toast/  AudioEngine.tsx
+├── containers/       # Screens: Home, Search, Library, Playlist, Artist, Taste, Settings
+├── layouts/          # AppShell
+├── services/         # Mood search, taste, persistence
 ├── store/            # Redux slices + persistence middleware
-└── styles/           # Global SCSS
+└── styles/           # Tokens, mixins, global SCSS
 ```
 
-**How data flows:** each screen calls `musicService.search()`, which queries every provider with `Promise.allSettled`, normalises the results into a shared `MediaItem` shape, and prioritises full-song sources. Playback is driven through the queue + player core, so any surface (desktop, mobile, full-screen) reflects the same state. Likes, recently played and created playlists are persisted to `localStorage` and rehydrated on load.
+**How data flows:** each screen calls `musicService.search()`, which queries every provider with `Promise.allSettled`, normalises the results into a shared `MediaItem` shape, cleans their names, and puts full songs first. The engine watches the store and drives two audio elements. When a new record makes its first sound it publishes one number from 0 to 1, and volume, colours and cover all follow it. Likes, recently played and created playlists are persisted to `localStorage` and rehydrated on load.
 
 ---
 
@@ -153,7 +128,7 @@ npm run build
 
 ## ⚙️ Configuration
 
-Provider endpoints can be overridden with environment variables (e.g. `REACT_APP_AUDIUS_API_BASE`). Playback and provider preferences — prefer full songs, hide preview-only tracks, autoplay, gapless, normalize volume, data saver — are configurable in-app under **Settings**.
+Provider endpoints can be overridden with environment variables (e.g. `REACT_APP_AUDIUS_API_BASE`). Crossfade length, full songs first, and hiding previews are set in the app under **Settings**, which can also ask each source whether it is answering. The product name is one constant in `src/brand.ts`, plus `public/index.html` and `public/manifest.json`.
 
 ---
 
