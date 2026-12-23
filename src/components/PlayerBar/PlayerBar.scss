@@ -1,0 +1,67 @@
+@import '../../styles/mixins.scss';
+
+.transport { display: flex; .b + .b { margin-left: -1px; } }
+.clock { color: var(--quiet); font-size: 15px; white-space: nowrap; }
+
+.caption {
+  &__name { @include truncate; font: 620 17px/1.25 var(--sans); }
+
+  &__by {
+    display: flex;
+    gap: 12px;
+    font-size: 15px;
+    line-height: 1.35;
+
+    a, b { @include truncate; font-weight: inherit; }
+    a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+    span { @include truncate; flex: none; max-width: 100%; color: var(--quiet); }
+  }
+}
+
+.bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0 32px;
+  align-items: center;
+  height: var(--bar);
+  padding: 8px var(--gut) 0;
+  background: var(--ground);
+
+  // The song runs along the whole edge of the bar, wall to wall.
+  &__line { position: absolute; inset: -14px 0 auto; }
+
+  &__what { display: flex; gap: 14px; align-items: center; }
+  &__cover { flex: none; width: 56px; height: 56px; > span { display: block; } }
+  &__do { display: flex; gap: 18px; align-items: center; .clock { width: 11ch; } }
+
+  &__more {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 18px;
+
+    button { white-space: nowrap; flex: none; }
+    input { max-width: 96px; flex: 1 1 60px; }
+  }
+
+  @media (max-width: 1180px) {
+    gap: 0 20px;
+    &__do .clock, &__more input { display: none; }
+    &__more { gap: 14px; }
+  }
+}
+
+// The same parts stacked, for a phone.
+.deck {
+  display: grid;
+  gap: 6px;
+
+  .caption__name { font-size: 21px; }
+  .transport { display: grid; grid-template-columns: 1fr 1.4fr 1fr; }
+  .transport .b { min-height: 52px; }
+  &__time { display: flex; justify-content: space-between; margin-top: -6px; }
+  .words { justify-content: space-between; gap: 4px 14px; }
+}

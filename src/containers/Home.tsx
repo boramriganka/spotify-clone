@@ -1,117 +1,93 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import MediaCard from '../components/MediaCard/MediaCard';
-import HorizontalShelf from '../components/HorizontalShelf/HorizontalShelf';
-import { musicService } from '../providers';
-import { MediaItem, Track } from '../providers/types';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../store';
 import { setTracks } from '../store/slices/playerSlice';
-import { useQueue } from '../core/queue/useQueue';
+import { setCue } from '../store/slices/uiSlice';
+import { pageTitle } from '../brand';
+import { CRATES, useCrates } from '../core/crates';
+import { useQueueActions } from '../core/queue/useQueue';
+import { useDeck } from '../hooks/useDeck';
+import { useNarrow } from '../hooks/useMedia';
+import { AnyTrack, arrange } from '../utils/track';
+import { Track } from '../providers/types';
+import Crate from '../components/Crate/Crate';
+import Deck from '../components/PlayerBar/Deck';
+import Stage from '../components/Stage/Stage';
 import './Home.scss';
 
-const getGreeting = () => {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-};
-
 const Home: React.FC = () => {
-  const [recentItems, setRecentItems] = useState<MediaItem[]>([]);
-  const [newReleases, setNewReleases] = useState<MediaItem[]>([]);
-  const [featuredArtists, setFeaturedArtists] = useState<MediaItem[]>([]);
-  const [recentlyPlayed, setRecentlyPlayed] = useState<MediaItem[]>([]);
-
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { startPlaybackFromContext } = useQueue();
+  const narrow = useNarrow();
+  const { startPlaybackFromContext } = useQueueActions();
+  const { track, staged, isCued, status, toggle } = useDeck();
+  const { found, answered, total, retry } = useCrates();
+  const preferences = useSelector((state: RootState) => state.preferences);
+  const { likedTrackIds, recentlyPlayedIds, tracksById } = useSelector((state: RootState) => state.player);
+  const sourceId = useSelector((state: RootState) => state.queue.snapshot?.sourceId);
+
+  const crates = useMemo(() => {
+    const pick = (ids: string[]) => ids.map(id => tracksById[id]).filter(Boolean);
+    return [
+      ...CRATES.map(c => ({ id: c.id as string, name: c.name as string, tracks: arrange(found[c.id] || [], preferences) })),
+      { id: 'lately', name: 'Played lately', tracks: pick(recentlyPlayedIds) },
+      { id: 'liked', name: 'Liked', tracks: pick(likedTrackIds) },
+    ].filter(c => c.tracks.length);
+  }, [found, preferences, likedTrackIds, recentlyPlayedIds, tracksById]);
+
+  // Come back to the crate the music is coming from.
+  const [chosen, setChosen] = useState<string | null>(() => (sourceId?.startsWith('crate-') ? sourceId.slice(6) : null));
+  const crate = crates.find(c => c.id === chosen) || crates[0];
 
   useEffect(() => {
-    const loadData = async () => {
-      // Load real recently played from storage
-      try {
-        const saved = localStorage.getItem('spotify_neo_recentlyPlayed');
-        if (saved) {
-           const parsed = JSON.parse(saved);
-           setRecentlyPlayed(parsed.slice(0, 10));
-           dispatch(setTracks(parsed));
-        }
-      } catch (e) {}
+    const all = CRATES.reduce<Track[]>((list, c) => list.concat(found[c.id] || []), []);
+    if (all.length) dispatch(setTracks(all));
+  }, [found, dispatch]);
 
-      // Personalized discovery data
-      const [discovery, releases, artists, assamese] = await Promise.all([
-        musicService.search('Top full songs'),
-        musicService.search('New Music Friday'),
-        musicService.search('Cora Zea'),
-        musicService.search('Assamese')
-      ]);
+  // Nothing on yet: stand the first record of the crate on the stage, ready to be played.
+  const hasCurrent = !!track && !isCued;
+  const cueKey = crate && `${crate.id}:${crate.tracks[0].id}`;
+  useEffect(() => {
+    if (!hasCurrent && crate) dispatch(setCue({ tracks: crate.tracks as Track[], index: 0, sourceId: `crate-${crate.id}` }));
+  }, [hasCurrent, cueKey]); // the key stands for the crate
 
-      setRecentItems(discovery.slice(0, 8));
-      setNewReleases(releases.slice(0, 16));
+  const play = (picked: AnyTrack) => startPlaybackFromContext({
+    sourceType: 'manual', sourceId: `crate-${crate!.id}`, tracks: crate!.tracks, startTrackId: picked.id,
+  });
 
-      const allTracks = [...discovery, ...releases, ...assamese].filter(i => i.type === 'track') as Track[];
-      dispatch(setTracks(allTracks));
-
-      // Merge with some specified artists
-      const featured = await musicService.search('Pink Floyd AP Dhillon Drake');
-      setFeaturedArtists([...artists, ...featured, ...assamese].filter(a => a.type === 'artist').slice(0, 10));
-    };
-
-    loadData();
-  }, [dispatch]);
-
-  const handlePlay = (item: MediaItem, context: MediaItem[] = [], sourceId: string = 'home') => {
-    if (item.type === 'track') {
-      const tracks = context.filter(i => i.type === 'track') as Track[];
-      startPlaybackFromContext({
-        sourceType: 'manual',
-        sourceId,
-        tracks: tracks.length > 0 ? tracks : [item as Track],
-        startTrackId: item.id
-      });
-    } else if (item.type === 'artist') {
-      navigate(`/search?q=${encodeURIComponent(item.name)}`);
-    }
-  };
-
+  const nobody = answered === total && !crates.length;
   return (
-    <div className="home-screen">
-      <Helmet>
-        <title>Discover — Spotify Neo</title>
-      </Helmet>
-      <h2 className="home-greeting">{getGreeting()}</h2>
-      <section className="recent-grid">
-        {recentItems.slice(0, 6).map((item) => (
-          <MediaCard key={item.id} item={item} variant="tile" onClick={() => handlePlay(item, recentItems, 'discovery')} />
-        ))}
-      </section>
+    <div className="home">
+      <Helmet><title>{hasCurrent ? pageTitle(`${track!.name} by ${track!.artist}`) : pageTitle()}</title></Helmet>
 
-      {recentlyPlayed.length > 0 && (
-        <HorizontalShelf title="Recently played" onSeeAll={() => {}}>
-          {recentlyPlayed.map((item) => (
-            <MediaCard key={item.id} item={item} onClick={() => handlePlay(item, recentlyPlayed, 'recently-played')} />
-          ))}
-        </HorizontalShelf>
+      <div className="home__stage">
+        <Stage
+          track={staged}
+          waiting={nobody ? 'No answer' : 'Put a record on'}
+          playing={status === 'playing'}
+          loading={status === 'loading' && staged?.id === track?.id}
+          onToggle={toggle}
+          shared={!narrow && !isCued}
+        />
+      </div>
+
+      {narrow && <div className="home__deck"><Deck /></div>}
+
+      {nobody ? (
+        <div className="home__none">
+          <p className="lead">None of the music sources answered. Check your connection, then ask again.</p>
+          <button type="button" className="b" onClick={retry}>Ask again</button>
+        </div>
+      ) : crate ? (
+        <section className="home__crates" aria-label="Crates">
+          <div className="words" role="group" aria-label="Choose a crate">
+            {crates.map(c => <button key={c.id} type="button" aria-pressed={c === crate} onClick={() => setChosen(c.id)}>{c.name}</button>)}
+          </div>
+          <Crate key={crate.id} tracks={crate.tracks} activeId={track?.id} label={crate.name} onPick={play} />
+        </section>
+      ) : (
+        <p className="home__wait" role="status">Sorting the crates, {answered} of {total}<i style={{ transform: `scaleX(${answered / total})` }} /></p>
       )}
-
-      <HorizontalShelf title="It's New Music Friday" onSeeAll={() => {}}>
-        {newReleases.map((item) => (
-          <MediaCard key={item.id} item={item} onClick={() => handlePlay(item, newReleases, 'new-releases')} />
-        ))}
-      </HorizontalShelf>
-
-      <HorizontalShelf title="Full songs discovery" onSeeAll={() => navigate('/search?q=full%20songs')}>
-        {recentItems.map((item) => (
-          <MediaCard key={item.id} item={item} onClick={() => handlePlay(item, recentItems, 'full-songs')} />
-        ))}
-      </HorizontalShelf>
-
-      <HorizontalShelf title="Popular artists" onSeeAll={() => {}}>
-        {featuredArtists.map((item) => (
-          <MediaCard key={item.id} item={item} variant="circle" onClick={() => handlePlay(item)} />
-        ))}
-      </HorizontalShelf>
     </div>
   );
 };

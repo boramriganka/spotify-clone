@@ -1,79 +1,61 @@
-import { useDispatch, useSelector } from 'react-redux';
+import { useMemo } from 'react';
+import { shallowEqual, useSelector, useStore } from 'react-redux';
 import { RootState } from '../../store';
-import {
-  setTrack,
-  setStatus,
-  setPosition,
-  setVolume as setVolumeAction,
-  setError,
-} from './playbackSlice';
+import { requestSeek, setError, setTrack, setVolume, setWantsPlay, toggleMuted } from './playbackSlice';
 import { normalizeTrack } from '../../utils/trackNormalizer';
 
-export const usePlaybackController = () => {
-  const dispatch = useDispatch();
-  const { currentTrack, status, positionMs, durationMs, volume, error } = useSelector((state: RootState) => state.playback);
+type AppStore = { dispatch: (action: any) => any; getState: () => RootState };
 
-  const playTrack = async (track: any) => {
+/** Actions only. Components that press buttons do not need to re-render four times a second. */
+export const playbackActions = ({ dispatch, getState }: AppStore) => {
+  const playTrack = (track: any) => {
     const normalized = normalizeTrack(track);
     if (!normalized) {
-      dispatch(setError('Invalid track data'));
-      dispatch(setStatus('error'));
+      dispatch(setError('This record has no usable details.'));
       return;
     }
-
-    // Clear previous error and set new track
-    dispatch(setError(null));
-    dispatch(setTrack(normalized));
-    dispatch(setStatus('loading'));
-
-    // Note: AudioEngine handles fetching the stream URL and starting playback
-  };
-
-  const play = () => {
-    if (currentTrack && (status === 'paused' || status === 'idle' || status === 'ended')) {
-      dispatch(setStatus('playing'));
-    }
-  };
-
-  const pause = () => {
-    if (status === 'playing' || status === 'buffering') {
-      dispatch(setStatus('paused'));
-    }
+    dispatch(setTrack(normalized)); // AudioEngine takes it from here
   };
 
   const togglePlay = () => {
-    if (status === 'playing' || status === 'buffering') {
-      pause();
-    } else if (status === 'paused' || status === 'idle' || status === 'ended') {
-      play();
-    } else if (status === 'error') {
-      // Basic retry: re-dispatch current track to trigger reload in AudioEngine
-      if (currentTrack) {
-        playTrack(currentTrack);
-      }
-    }
-  };
-
-  const seek = (posMs: number) => {
-    dispatch(setPosition(posMs));
-  };
-
-  const updateVolume = (val: number) => {
-    dispatch(setVolumeAction(val));
+    const { currentTrack, status, wantsPlay } = getState().playback;
+    if (!currentTrack) return;
+    if (status === 'error' || status === 'unavailable') playTrack(currentTrack);
+    else dispatch(setWantsPlay(!wantsPlay));
   };
 
   return {
-    currentTrack,
-    status,
-    positionMs,
-    durationMs,
-    volume,
-    error,
     playTrack,
-    play,
-    pause,
     togglePlay,
-    seek,
-    setVolume: updateVolume,
+    play: () => { if (!getState().playback.wantsPlay) togglePlay(); },
+    pause: () => dispatch(setWantsPlay(false)),
+    seek: (ms: number) => dispatch(requestSeek(ms)),
+    setVolume: (value: number) => dispatch(setVolume(value)),
+    toggleMuted: () => dispatch(toggleMuted()),
   };
 };
+
+export const usePlaybackActions = () => {
+  const store = useStore<RootState>();
+  return useMemo(() => playbackActions(store), [store]);
+};
+
+export const usePlaybackController = () => {
+  const actions = usePlaybackActions();
+  const state = useSelector(({ playback: p }: RootState) => ({
+    currentTrack: p.currentTrack,
+    onAir: p.onAir,
+    status: p.status,
+    wantsPlay: p.wantsPlay,
+    volume: p.volume,
+    muted: p.muted,
+    error: p.error,
+  }), shallowEqual);
+  return { ...state, ...actions };
+};
+
+/** Seconds. Kept apart because it changes four times a second. */
+export const usePosition = () => useSelector(({ playback: p }: RootState) => ({
+  position: p.positionMs / 1000,
+  duration: p.durationMs / 1000,
+}), shallowEqual);

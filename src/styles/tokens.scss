@@ -1,77 +1,58 @@
-// Spotify Premium Design Tokens
+@font-face {
+  font-family: Archivo;
+  src: url('../assets/fonts/archivo-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url('../assets/fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: Newsreader;
+  src: url('../assets/fonts/newsreader-latin-opsz-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: Newsreader;
+  src: url('../assets/fonts/newsreader-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+// Two faces, one curve, three speeds, no radius. The colours belong to the record:
+// <Room> writes them on the root, and anything wearing its own cover writes them on itself.
 :root {
-  // Brand Colors
-  --spotify-green: #1DB954;
-  --spotify-green-hover: #1ED760;
-  --spotify-green-glow: rgba(29, 185, 84, 0.25);
-  --spotify-green-dim: rgba(29, 185, 84, 0.15);
+  --ground: #14120f;
+  --ink: #f3eddf;
+  --accent: #e0673a;
+  --quiet: #a69d8f;
+  --rule: rgb(243 237 223 / 24%);
+  --wash: rgb(243 237 223 / 10%);
+  --on-accent: #14120f;
 
-  // Surface Colors
-  --black: #000000;
-  --dark-grey: #121212;
-  --surface-grey: #181818;
-  --surface-grey-hover: #282828;
-  --elevated-grey: #242424;
-  --elevated-grey-2: #2a2a2a;
-  --glass-bg: rgba(24, 24, 24, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --sans: Archivo, 'Helvetica Neue', Arial, sans-serif;
+  --serif: Newsreader, Georgia, 'Times New Roman', serif;
 
-  // Text Colors
-  --text-primary: #FFFFFF;
-  --text-secondary: #B3B3B3;
-  --text-muted: #6A6A6A;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --quick: 0.1s;
+  --leave: 0.15s;
+  --regular: 0.25s;
 
-  // Spacing
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-xxl: 48px;
-
-  // Border Radius
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 20px;
-  --radius-xxl: 32px;
-  --radius-full: 9999px;
-
-  // Shadows
-  --shadow-xs: 0 1px 4px rgba(0,0,0,0.3);
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.4);
-  --shadow-md: 0 8px 24px rgba(0,0,0,0.5);
-  --shadow-lg: 0 16px 48px rgba(0,0,0,0.65);
-  --shadow-xl: 0 24px 72px rgba(0,0,0,0.8);
-  --shadow-green: 0 4px 20px rgba(29, 185, 84, 0.35);
-  --shadow-green-lg: 0 8px 40px rgba(29, 185, 84, 0.25);
-
-  // Transitions
-  --ease-snap: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --transition-xs: 0.1s var(--ease-snap);
-  --transition-sm: 0.18s var(--ease-snap);
-  --transition-md: 0.28s var(--ease-snap);
-  --transition-lg: 0.4s var(--ease-snap);
-  --transition-bounce: 0.35s var(--ease-bounce);
-
-  // Layout
-  --sidebar-width: 280px;
-  --bottom-player-height: 90px;
-  --mini-player-height: 68px;
-  --bottom-nav-height: 64px;
-  --header-height: 64px;
-
-  // Z-index
-  --z-base: 1;
-  --z-sticky: 100;
-  --z-overlay: 200;
-  --z-drawer: 300;
-  --z-modal: 400;
-  --z-tooltip: 500;
+  --gut: clamp(16px, 3.6vw, 56px);
+  --top: 56px;
+  --bar: 92px;
+  --mini: 68px;
 }

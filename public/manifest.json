@@ -1,7 +1,7 @@
 {
   "short_name": "Spotify Neo",
   "name": "Spotify Neo — Music Explorer",
-  "description": "Full-featured music app with AI DJ and custom audio engine",
+  "description": "A record player for the web. One record at a time, in the colours of its cover.",
   "icons": [
     {
       "src": "favicon.ico",
@@ -11,6 +11,6 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#121212",
-  "background_color": "#121212"
+  "theme_color": "#14120f",
+  "background_color": "#14120f"
 }

@@ -1,0 +1,112 @@
+@import '../styles/mixins.scss';
+
+// Every page that is not the record page: a title that means it, then the thing itself.
+.page {
+  padding: clamp(20px, 3vw, 44px) var(--gut) 72px;
+  animation: page-in var(--regular) var(--out);
+
+  &__title {
+    margin-left: -0.035em;
+    font: 850 clamp(52px, 11vw, 172px)/0.84 var(--sans);
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  &__head { display: grid; gap: 22px; padding-bottom: clamp(28px, 4vw, 56px); }
+  &__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  &__acts .link { margin-left: 10px; }
+  &__none { display: grid; gap: 18px; justify-items: start; }
+}
+
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+
+// ——— Search
+.search {
+  &__form { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--ink); &:focus-within { box-shadow: 0 1px 0 var(--ink); } }
+  &__form input {
+    flex: 1;
+    padding: 10px 0 14px;
+    border: 0;
+    background: none;
+    outline: 0;
+    font: 330 clamp(32px, 5.6vw, 84px)/1.05 var(--serif);
+    letter-spacing: -0.035em;
+
+    &::placeholder { color: var(--quiet); opacity: 1; }
+    &::-webkit-search-cancel-button { display: none; }
+  }
+
+  &__bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; padding-block: 10px clamp(20px, 3vw, 40px); }
+  &__say { margin-bottom: 28px; display: grid; gap: 14px; justify-items: start; }
+  &__artists { margin-top: 48px; }
+
+  &__ideas { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(28px, 4vw, 72px); @include narrow { grid-template-columns: minmax(0, 1fr); } }
+  &__ideas h2 { padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+}
+
+// ——— Big rows that lead somewhere. The colour comes in from the side the pointer came from.
+.ways a, .ways button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  width: 100%;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+  isolation: isolate;
+  transition: padding var(--regular) var(--out), color var(--quick);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1px;
+    z-index: -1;
+    background: var(--ink);
+    transform: scaleY(0);
+    transform-origin: var(--from, 50% 0);
+    transition: transform var(--regular) var(--out);
+  }
+
+  &:hover, &:focus-visible { padding-inline: 18px; color: var(--ground); outline: 0; }
+  &:hover::before, &:focus-visible::before { transform: none; }
+
+  b { font: 330 clamp(28px, 4vw, 60px)/1 var(--serif); letter-spacing: -0.035em; @include truncate; padding-block: 0.08em; }
+  span { flex: none; font-size: 15px; }
+}
+.ways--small b { font-size: clamp(24px, 2.4vw, 36px); }
+
+// ——— Library
+.library {
+  &__new { display: flex; gap: 14px; align-items: flex-end; max-width: 520px; margin-top: 28px; }
+  &__lately { margin: 56px calc(var(--gut) * -1) 0; h2 { padding-inline: var(--gut); } }
+}
+
+// ——— Taste
+.taste {
+  &__share { display: flex; height: 64px; margin-bottom: 10px; i { background: var(--ink); } i + i { background: transparent; box-shadow: inset 0 0 0 1px var(--ink); } }
+  &__key { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 56px; }
+  &__who li { display: grid; grid-template-columns: minmax(120px, 3fr) 9fr; gap: 12px 28px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  &__who a { font: 330 26px/1.1 var(--serif); letter-spacing: -0.02em; overflow-wrap: anywhere; &:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.16em; } }
+  &__who div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  &__who .cover { width: 52px; }
+  &__who small { margin-left: 10px; font-size: 15px; color: var(--quiet); }
+  @include narrow { &__who li { grid-template-columns: minmax(0, 1fr); } }
+}
+
+// ——— Settings
+.settings {
+  max-width: 1000px;
+
+  section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 16px 32px; padding-block: 28px; border-top: 1px solid var(--ink); @include narrow { grid-template-columns: minmax(0, 1fr); } }
+  p { max-width: 58ch; }
+  p + p, fieldset + p, .words + p { margin-top: 8px; }
+  label { display: flex; gap: 14px; align-items: flex-start; min-height: 44px; padding-block: 10px; cursor: pointer; }
+  label + label { border-top: 1px solid var(--rule); }
+  small { display: block; font-size: 15px; color: var(--quiet); }
+  dl div { display: grid; grid-template-columns: minmax(96px, 160px) 1fr; gap: 16px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  dl div:first-child { border-top: 0; }
+  dt { font-weight: 560; }
+  .b { margin-top: 12px; }
+}

@@ -1,99 +1,60 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Play, Shuffle, ArrowLeft, MoreVertical } from 'lucide-react';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { RootState } from '../store';
-import TrackRow from '../components/TrackRow/TrackRow';
+import { setTracks } from '../store/slices/playerSlice';
+import { pageTitle } from '../brand';
 import { musicService } from '../providers';
-import { Track, Artist } from '../providers/types';
-import { useQueue } from '../core/queue/useQueue';
-import { usePlaybackController } from '../core/player/usePlaybackController';
-import './Artist.scss';
+import { Track } from '../providers/types';
+import { useQueueActions } from '../core/queue/useQueue';
+import { AnyTrack, arrange } from '../utils/track';
+import SideBySide from '../components/SideBySide/SideBySide';
 
-const ArtistPage: React.FC = () => {
-  const [artist, setArtist] = useState<Artist | null>(null);
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const { startPlaybackFromContext } = useQueue();
-  const { currentTrack } = usePlaybackController();
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+const Artist: React.FC = () => {
+  const { name = '' } = useParams<{ name: string }>();
+  const dispatch = useDispatch();
+  const { startPlaybackFromContext } = useQueueActions();
+  const preferences = useSelector((state: RootState) => state.preferences);
+  const [found, setFound] = useState<{ name: string; tracks: Track[] } | null>(null);
 
   useEffect(() => {
-    const loadArtist = async () => {
-      // Mocking an artist page
-      const artists = await musicService.search('The Weeknd');
-      let artistItem = artists.find(a => a.type === 'artist') as Artist;
-
-      if (!artistItem && artists.length > 0) {
-        // Fallback: use first item metadata to create artist object
-        const first = artists[0] as any;
-        artistItem = {
-          id: 'artist-fallback',
-          name: first.artist || first.name,
-          image: first.image,
-          type: 'artist'
-        } as Artist;
-      }
-
-      if (artistItem) setArtist(artistItem);
-
-      const songs = artists; // reuse results
-      setTracks(songs.filter(i => i.type === 'track').slice(0, 5) as Track[]);
-    };
-    loadArtist();
-  }, []);
-
-  const handlePlayTrack = (track: Track) => {
-    startPlaybackFromContext({
-      sourceType: 'artist',
-      sourceId: artist?.id || 'unknown',
-      tracks: tracks,
-      startTrackId: track.id
+    if (!name) return undefined;
+    let live = true;
+    musicService.searchTracks(name).catch(() => [] as Track[]).then(all => {
+      if (!live) return;
+      // A search for a name also returns covers and namesakes. Keep the ones that say so themselves.
+      const tracks = all.filter(t => plain(t.artist).includes(plain(name)));
+      setFound({ name, tracks });
+      dispatch(setTracks(tracks));
     });
-  };
+    return () => { live = false; };
+  }, [name, dispatch]);
 
-  if (!artist) return null;
+  if (!name) return <Navigate to="/search" replace />;
+  const waiting = found?.name !== name;
+  const tracks = waiting ? [] : arrange(found!.tracks, preferences);
+  const play = (track: AnyTrack) => startPlaybackFromContext({ sourceType: 'artist', sourceId: name, tracks, startTrackId: track.id });
 
   return (
-    <div className="artist-screen">
-      <Helmet>
-        <title>{artist.name} — Spotify Neo</title>
-      </Helmet>
-      <header className="artist-header" style={{ backgroundImage: `url(${artist.image})` }}>
-        <div className="overlay" />
-        <div className="header-content">
-          <span className="verified">Verified Artist</span>
-          <h1>{artist.name}</h1>
-          <span className="listeners">3,456,789 monthly listeners</span>
-        </div>
+    <div className="page">
+      <Helmet><title>{pageTitle(name)}</title></Helmet>
+      <header className="page__head">
+        <h1 className="page__title">{name}</h1>
+        {waiting && <p className="lead" role="status">Asking three sources.</p>}
+        {tracks.length > 0 && <div className="page__acts"><button type="button" className="b b--on" onClick={() => play(tracks[0])}>Play</button></div>}
+        {!waiting && !tracks.length && (
+          <div className="page__none">
+            <p className="lead">None of the sources has anything under this name right now.</p>
+            <Link className="b" to={`/search?q=${encodeURIComponent(name)}`}>Search for it anyway</Link>
+          </div>
+        )}
       </header>
-
-      <div className="artist-actions">
-        <button className="follow-btn">Following</button>
-        <MoreVertical size={24} className="action-icon" />
-        <div className="right-actions">
-          <Shuffle size={24} className="shuffle-icon" />
-          <button className="play-button" onClick={() => tracks[0] && handlePlayTrack(tracks[0])}>
-            <Play fill="black" size={24} />
-          </button>
-        </div>
-      </div>
-
-      <div className="artist-content">
-        <h2>Popular</h2>
-        <div className="track-list">
-          {tracks.map((track, i) => (
-            <TrackRow
-              key={track.id}
-              track={track}
-              index={i}
-              isActive={track.id === currentTrack?.id}
-              onPlay={() => handlePlayTrack(track)}
-              showAlbum={false}
-            />
-          ))}
-        </div>
-      </div>
+      {tracks.length > 0 && <SideBySide tracks={tracks} onPlay={play} />}
     </div>
   );
 };
 
-export default ArtistPage;
+export default Artist;

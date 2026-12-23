@@ -1,168 +1,118 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Search as SearchIcon, X } from 'lucide-react';
-import { useDispatch } from 'react-redux';
-import { useSearchParams } from 'react-router-dom';
-import { musicService } from '../providers';
-import { MediaItem, Track } from '../providers/types';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { RootState } from '../store';
 import { setTracks } from '../store/slices/playerSlice';
-import { useQueue } from '../core/queue/useQueue';
-import MediaCard from '../components/MediaCard/MediaCard';
-import './Search.scss';
+import { say } from '../store/slices/uiSlice';
+import { pageTitle } from '../brand';
+import { musicService } from '../providers';
+import { saveUserPlaylist } from '../providers/localProvider';
+import { Track } from '../providers/types';
+import { moodService } from '../services/aiService';
+import { useQueueActions } from '../core/queue/useQueue';
+import { AnyTrack, arrange, isFull } from '../utils/track';
+import SideBySide from '../components/SideBySide/SideBySide';
+import Ways from '../components/Ways';
 
-const CATEGORIES = [
-  { name: 'Podcasts', color: '#8D67AB' },
-  { name: 'Live Events', color: '#148A08' },
-  { name: 'Made For You', color: '#1DB954' },
-  { name: 'New Releases', color: '#E8115B' },
-  { name: 'Pop', color: '#DC148C' },
-  { name: 'Hip-Hop', color: '#477D95' },
-  { name: 'Rock', color: '#A22C46' },
-  { name: 'Latin', color: '#0D73EC' },
-];
+type Show = 'all' | 'full' | 'preview';
+const SHOW: [Show, string][] = [['all', 'Both'], ['full', 'Full songs'], ['preview', 'Previews']];
+const MOODS = ['Rainy night', 'Coding', 'Romantic Indian indie', 'Assamese EDM', 'Surprise me'];
+const KINDS = ['Pop', 'Hip-Hop', 'Rock', 'Latin', 'Ambient', 'New releases'];
 
 const Search: React.FC = () => {
   const dispatch = useDispatch();
-  const [searchParams] = useSearchParams();
-  const { startPlaybackFromContext } = useQueue();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<MediaItem[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'full' | 'preview' | 'artist' | 'playlist' | 'album'>('all');
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const { startPlaybackFromContext } = useQueueActions();
+  const preferences = useSelector((state: RootState) => state.preferences);
+  const input = useRef<HTMLInputElement>(null);
+
+  // The address is the state, so a search can be shared, reloaded and gone back to.
+  const query = params.get('q') || '';
+  const mood = params.get('mood') || '';
+  const show: Show = params.get('full') === 'true' ? 'full' : ((params.get('show') as Show) || 'all');
+
+  const [text, setText] = useState(query);
+  const [found, setFound] = useState<{ key: string; tracks: Track[]; line: string } | null>(null);
+  const key = mood ? `mood:${mood}` : query;
+
+  useEffect(() => { setText(query); }, [query]);
+  useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
-    const q = searchParams.get('q');
-    const full = searchParams.get('full');
-    if (q) {
-      setQuery(q);
-      if (full === 'true') setFilter('full');
-      performSearch(q, full === 'true' ? 'full' : filter);
-    }
-  }, []);
+    if (!key) { setFound(null); return undefined; }
+    let live = true; // An older, slower answer must not replace a newer one.
+    const ask = mood
+      ? moodService.parsePrompt(mood).then(r => ({ tracks: r.tracks, line: r.vibe }))
+      : musicService.searchTracks(query).then(tracks => ({ tracks, line: '' }));
+    ask.catch(() => ({ tracks: [] as Track[], line: '' })).then(result => {
+      if (!live) return;
+      setFound({ key, ...result });
+      dispatch(setTracks(result.tracks));
+    });
+    return () => { live = false; };
+  }, [key, mood, query, dispatch]);
 
-  const performSearch = async (q: string, currentFilter: typeof filter) => {
-    setIsSearching(true);
-    let data = await musicService.search(q);
+  const go = (next: Record<string, string>) => setParams(next);
+  const submit = (event: React.FormEvent) => { event.preventDefault(); if (text.trim()) go({ q: text.trim(), ...(show === 'all' ? {} : { show }) }); };
+  const setShow = (next: Show) => go({ ...(mood ? { mood } : { q: query }), ...(next === 'all' ? {} : { show: next }) });
 
-    // Advanced Ranking: Full playable tracks first, then artists, then previews
-    const tracks = data.filter(i => i.type === 'track') as Track[];
-    const artists = data.filter(i => i.type === 'artist');
-    const playlists = data.filter(i => i.type === 'playlist');
-    const albums = data.filter(i => i.type === 'album');
+  const waiting = !!key && found?.key !== key;
+  const tracks = !waiting && found ? arrange(found.tracks, preferences) : [];
+  const visible = show === 'all' ? tracks : tracks.filter(t => isFull(t) === (show === 'full'));
+  const artists = Array.from(new Set(tracks.map(t => t.artist))).slice(0, 6);
 
-    const fullTracks = tracks.filter(t => t.playability === 'full');
-    const previewTracks = tracks.filter(t => t.playability === 'preview');
-
-    let finalResults: MediaItem[] = [];
-
-    if (currentFilter === 'full') {
-      finalResults = fullTracks;
-    } else if (currentFilter === 'preview') {
-      finalResults = previewTracks;
-    } else if (currentFilter === 'artist') {
-      finalResults = artists;
-    } else if (currentFilter === 'playlist') {
-      finalResults = playlists;
-    } else if (currentFilter === 'album') {
-      finalResults = albums;
-    } else {
-      // All
-      finalResults = [...fullTracks, ...artists, ...playlists, ...albums, ...previewTracks];
-    }
-
-    setResults(finalResults);
-    dispatch(setTracks(tracks));
-    setIsSearching(false);
-  };
-
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
-    performSearch(query, filter);
-  };
-
-  const handlePlay = (item: MediaItem) => {
-    if (item.type === 'track') {
-      const trackResults = results.filter(i => i.type === 'track') as Track[];
-      startPlaybackFromContext({
-        sourceType: 'search',
-        sourceId: query,
-        tracks: trackResults,
-        startTrackId: item.id
-      });
-    } else if (item.type === 'artist') {
-      setQuery(item.name);
-      performSearch(item.name, 'all');
-    }
-  };
-
-  const clearSearch = () => {
-    setQuery('');
-    setResults([]);
+  const play = (track: AnyTrack) => startPlaybackFromContext({ sourceType: mood ? 'mood' : 'search', sourceId: mood || query, tracks: visible, startTrackId: track.id });
+  const save = () => {
+    const playlist = saveUserPlaylist(mood || query, visible, found?.line);
+    dispatch(say(`Saved as ${playlist.name}`));
+    navigate(`/playlist/${playlist.id}`);
   };
 
   return (
-    <div className="search-screen">
-      <Helmet>
-        <title>{query ? `Search: "${query}" — Spotify Neo` : 'Search — Spotify Neo'}</title>
-      </Helmet>
-      <div className="search-header">
-        <form className="search-input-wrapper" onSubmit={handleSearch}>
-          <SearchIcon className="search-icon" size={20} />
-          <input
-            type="text"
-            placeholder="What do you want to listen to?"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
-          {query && (
-            <button type="button" onClick={clearSearch} className="clear-btn">
-              <X size={20} />
-            </button>
-          )}
-        </form>
-        <div className="search-filters">
-          <button className={`filter-chip ${filter === 'all' ? 'active' : ''}`} onClick={() => { setFilter('all'); if (query) performSearch(query, 'all'); }}>All</button>
-          <button className={`filter-chip ${filter === 'full' ? 'active' : ''}`} onClick={() => { setFilter('full'); if (query) performSearch(query, 'full'); }}>Full Songs</button>
-          <button className={`filter-chip ${filter === 'artist' ? 'active' : ''}`} onClick={() => { setFilter('artist'); if (query) performSearch(query, 'artist'); }}>Artists</button>
-          <button className={`filter-chip ${filter === 'playlist' ? 'active' : ''}`} onClick={() => { setFilter('playlist'); if (query) performSearch(query, 'playlist'); }}>Playlists</button>
-          <button className={`filter-chip ${filter === 'album' ? 'active' : ''}`} onClick={() => { setFilter('album'); if (query) performSearch(query, 'album'); }}>Albums</button>
-          <button className={`filter-chip ${filter === 'preview' ? 'active' : ''}`} onClick={() => { setFilter('preview'); if (query) performSearch(query, 'preview'); }}>Previews</button>
-        </div>
-      </div>
+    <div className="page search">
+      <Helmet><title>{pageTitle(key ? `${mood || query}` : 'Search')}</title></Helmet>
+      <h1 className="sr">Search</h1>
+      <form className="search__form" role="search" onSubmit={submit}>
+        <input
+          ref={input} type="search" aria-label="Song, artist or mood" placeholder="What do you want to hear?" autoComplete="off" enterKeyHint="search"
+          value={mood && !text ? mood : text} onChange={e => { if (mood) go({}); setText(e.target.value); }}
+        />
+        {key && <button type="button" className="link" onClick={() => { setText(''); go({}); input.current?.focus(); }}>Clear</button>}
+      </form>
 
-      <div className="search-content">
-        {results.length > 0 ? (
-          <div className="results-grid">
-            {results.map((item) => (
-              <MediaCard
-                key={item.id}
-                item={item}
-                onClick={() => handlePlay(item)}
-              />
-            ))}
-          </div>
-        ) : !isSearching && (
-          <div className="browse-all">
-            <h2>Browse all</h2>
-            <div className="category-grid">
-              {CATEGORIES.map((cat) => (
-                <div
-                  key={cat.name}
-                  className="category-card"
-                  style={{ backgroundColor: cat.color }}
-                  onClick={() => { setQuery(cat.name); performSearch(cat.name, 'all'); }}
-                >
-                  <span>{cat.name}</span>
-                </div>
-              ))}
+      {key ? (
+        <>
+          <div className="search__bar">
+            <div className="words" role="group" aria-label="Show">
+              {SHOW.map(([id, name]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{name}</button>)}
             </div>
+            {visible.length > 0 && <div className="words"><button type="button" onClick={save}>Save as a playlist</button></div>}
           </div>
-        )}
-
-        {isSearching && <div className="loading">Searching...</div>}
-      </div>
+          {waiting && <p className="lead" role="status">Asking three sources.</p>}
+          {!waiting && found?.line && (
+            <div className="search__say">
+              <p className="lead">{found.line}</p>
+              <button type="button" className="link" onClick={() => go({ mood: `${mood} more energetic` })}>More energetic</button>
+            </div>
+          )}
+          {!waiting && (tracks.length
+            ? <SideBySide tracks={tracks} onPlay={play} show={show} />
+            : <div className="page__none"><p className="lead">Nothing came back for “{mood || query}”. Try fewer words, or only the artist.</p></div>)}
+          {!waiting && artists.length > 1 && (
+            <section className="search__artists">
+              <h2>Who is in here</h2>
+              <Ways small ways={artists.map(name => ({ name, to: `/artist/${encodeURIComponent(name)}` }))} />
+            </section>
+          )}
+        </>
+      ) : (
+        <div className="search__ideas" style={{ marginTop: 44 }}>
+          <section><h2>By mood</h2><Ways ways={MOODS.map(name => ({ name, act: () => go({ mood: name }) }))} /></section>
+          <section><h2>By kind</h2><Ways small ways={KINDS.map(name => ({ name, act: () => go({ q: name }) }))} /></section>
+        </div>
+      )}
     </div>
   );
 };

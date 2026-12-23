@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
 import { Track, Artist, Album, Playlist, MediaItem } from '../../providers/types';
 import { persistenceService } from '../../services/persistenceService';
+import { setTrack } from '../../core/player/playbackSlice';
 
 export interface QueueItem {
   trackId: string;
@@ -253,6 +254,15 @@ const playerSlice = createSlice({
     setCurrentDevice: (state, action: PayloadAction<string>) => {
       state.currentDevice = action.payload;
     },
+  },
+  extraReducers: builder => {
+    // Every record that is put on goes into the listening history.
+    builder.addCase(setTrack, (state, action) => {
+      const track = action.payload;
+      if (!track) return;
+      state.tracksById[track.id] = track as any;
+      state.recentlyPlayedIds = [track.id, ...state.recentlyPlayedIds.filter(id => id !== track.id)].slice(0, 50);
+    });
   },
 });
 

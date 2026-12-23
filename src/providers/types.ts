@@ -15,6 +15,7 @@ export interface Track {
   provider: 'audius' | 'jamendo' | 'itunes';
   type: 'track';
   liked?: boolean;
+  originalName?: string; // What the file called it, when that differs from `name`
 }
 
 export interface Artist {

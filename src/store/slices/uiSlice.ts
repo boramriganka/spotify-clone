@@ -1,36 +1,40 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { Track } from '../../providers/types';
+
+export interface Cue { tracks: Track[]; index: number; sourceId: string }
 
 interface UiState {
-  isAiDjOpen: boolean;
-  isAccountDrawerOpen: boolean;
-  isNowPlayingOpen: boolean;
+  /** Before anything has played: the record standing on the stage, and the crate it came from. */
+  cue: Cue | null;
+  isQueueOpen: boolean;
+  toast: { text: string; n: number } | null;
 }
 
-const initialState: UiState = {
-  isAiDjOpen: false,
-  isAccountDrawerOpen: false,
-  isNowPlayingOpen: localStorage.getItem('spotify_neo_isNowPlayingOpen') === 'true',
-};
+const initialState: UiState = { cue: null, isQueueOpen: false, toast: null };
 
 const uiSlice = createSlice({
   name: 'ui',
   initialState,
   reducers: {
-    setAiDjOpen: (state, action: PayloadAction<boolean>) => {
-      state.isAiDjOpen = action.payload;
+    setCue: (state, action: PayloadAction<Cue | null>) => {
+      state.cue = action.payload;
     },
-    setAccountDrawerOpen: (state, action: PayloadAction<boolean>) => {
-      state.isAccountDrawerOpen = action.payload;
+    moveCue: (state, action: PayloadAction<number>) => {
+      if (!state.cue) return;
+      const { length } = state.cue.tracks;
+      state.cue.index = (state.cue.index + action.payload + length) % length;
     },
-    setNowPlayingOpen: (state, action: PayloadAction<boolean>) => {
-      state.isNowPlayingOpen = action.payload;
-      localStorage.setItem('spotify_neo_isNowPlayingOpen', action.payload.toString());
+    setQueueOpen: (state, action: PayloadAction<boolean>) => {
+      state.isQueueOpen = action.payload;
     },
-    toggleAiDj: (state) => {
-      state.isAiDjOpen = !state.isAiDjOpen;
-    }
+    say: (state, action: PayloadAction<string>) => {
+      state.toast = { text: action.payload, n: (state.toast?.n || 0) + 1 };
+    },
+    hush: (state) => {
+      state.toast = null;
+    },
   },
 });
 
-export const { setAiDjOpen, setAccountDrawerOpen, setNowPlayingOpen, toggleAiDj } = uiSlice.actions;
+export const { setCue, moveCue, setQueueOpen, say, hush } = uiSlice.actions;
 export default uiSlice.reducer;
