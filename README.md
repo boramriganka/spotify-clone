@@ -1,8 +1,10 @@
 <div align="center">
 
-# 🎧 Spotify Neo — Music Explorer
+# 💿 Runout
 
 **A record player for the web, built with React, TypeScript & Redux.**
+
+Named after the last stretch of groove beside the label, which the needle only reaches if you hear the whole song. Formerly Spotify Neo.
 
 One record at a time, standing inside its own name, in a room painted with the colours of its cover. Real music from several open providers, with full songs and previews side by side.
 

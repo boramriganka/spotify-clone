@@ -1,5 +1,5 @@
-/** The product name lives here and nowhere else in the app, so renaming it is a one-line change.
- *  public/index.html and public/manifest.json carry their own copies. */
-export const BRAND = 'Spotify Neo';
+/** The runout is the last stretch of groove beside the label. The needle only gets there if you hear the whole song.
+ *  public/index.html, public/manifest.json and the images beside them carry their own copies of the name. */
+export const BRAND = 'Runout';
 
 export const pageTitle = (page?: string) => (page ? `${page}, ${BRAND}` : BRAND);
