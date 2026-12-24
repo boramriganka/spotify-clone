@@ -5,7 +5,7 @@ import { RootState } from '../store';
 import { setTracks } from '../store/slices/playerSlice';
 import { setCue } from '../store/slices/uiSlice';
 import { BRAND, pageTitle } from '../brand';
-import { CRATES, useCrates } from '../core/crates';
+import { CRATES, FEWEST, useCrates } from '../core/crates';
 import { useQueueActions } from '../core/queue/useQueue';
 import { useDeck } from '../hooks/useDeck';
 import { useHint } from '../hooks/useHint';
@@ -40,8 +40,14 @@ const Home: React.FC = () => {
 
   const crates = useMemo(() => {
     const pick = (ids: string[]) => ids.map(id => tracksById[id]).filter(Boolean);
+    // A record is in one crate. The charts overlap, and the first to claim it keeps it.
+    const claimed = new Set<string>();
     return [
-      ...CRATES.map(c => ({ id: c.id as string, name: c.name as string, tracks: arrange(found[c.id] || [], preferences) })),
+      ...CRATES.map(c => {
+        const tracks = arrange(found[c.id] || [], preferences).filter(t => !claimed.has(t.id));
+        tracks.forEach(t => claimed.add(t.id));
+        return { id: c.id, name: c.name, tracks };
+      }).filter(c => c.tracks.length >= FEWEST),
       { id: 'lately', name: 'Played lately', tracks: pick(recentlyPlayedIds) },
       { id: 'liked', name: 'Liked', tracks: pick(likedTrackIds) },
     ].filter(c => c.tracks.length);

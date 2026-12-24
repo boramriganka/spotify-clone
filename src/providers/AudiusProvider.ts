@@ -38,6 +38,7 @@ export class AudiusProvider implements MusicProvider {
       genre: t.genre || undefined,
       bpm: t.bpm ? Math.round(t.bpm) : undefined,
       key: t.musical_key || undefined,
+      mirrors: t.artwork?.mirrors?.length ? t.artwork.mirrors : undefined,
       link: t.permalink ? `https://audius.co${t.permalink}` : undefined
     };
   }

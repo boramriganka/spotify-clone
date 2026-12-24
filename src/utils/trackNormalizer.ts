@@ -19,6 +19,7 @@ export type NeoTrack = {
   bpm?: number;
   key?: string;
   link?: string;
+  mirrors?: string[];
   raw?: any;
 };
 
@@ -90,6 +91,7 @@ export const normalizeTrack = (track: any): NeoTrack | null => {
     ...(track.playability ? { playability: track.playability } : {}),
     ...(originalName ? { originalName } : {}),
     ...(track.releaseDate ? { releaseDate: track.releaseDate } : {}),
+    ...(track.mirrors ? { mirrors: track.mirrors } : {}),
     ...(track.bpm ? { bpm: track.bpm } : {}),
     ...(track.key ? { key: track.key } : {}),
     ...(track.link || track.trackViewUrl ? { link: track.link || track.trackViewUrl } : {}),

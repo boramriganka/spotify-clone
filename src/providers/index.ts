@@ -7,6 +7,7 @@ import { tidyTrack } from '../utils/tidyTitle';
 export interface ProviderCheck { name: string; answered: boolean; ms: number; songs: number }
 
 const CHECK_TIMEOUT_MS = 8000;
+const REMEMBER_MS = 10 * 60 * 1000;
 
 class MusicService {
   private providers: MusicProvider[];
@@ -20,7 +21,21 @@ class MusicService {
     ];
   }
 
-  async search(query: string): Promise<MediaItem[]> {
+  // Apple allows about twenty questions a minute, and people type, go back and type again.
+  private asked = new Map<string, { at: number; answer: Promise<MediaItem[]> }>();
+
+  search(query: string): Promise<MediaItem[]> {
+    const key = query.trim().toLowerCase();
+    const known = this.asked.get(key);
+    if (known && Date.now() - known.at < REMEMBER_MS) return known.answer;
+    const answer = this.ask(query);
+    this.asked.set(key, { at: Date.now(), answer });
+    // Silence is not an answer worth keeping.
+    answer.then(found => { if (!found.length) this.asked.delete(key); }, () => this.asked.delete(key));
+    return answer;
+  }
+
+  private async ask(query: string): Promise<MediaItem[]> {
     const results = await Promise.allSettled([
       this.providers[0].searchTracks(query), // Audius
       this.providers[1].searchTracks(query), // Jamendo

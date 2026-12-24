@@ -6,7 +6,10 @@ const SIDE = 48;
 (self as any).onmessage = async (event: MessageEvent<{ id: number; url: string }>) => {
   const { id, url } = event.data;
   try {
-    const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    const patience = new AbortController();
+    const timer = setTimeout(() => patience.abort(), 4000);
+    const response = await fetch(url, { mode: 'cors', credentials: 'omit', signal: patience.signal });
+    clearTimeout(timer);
     if (!response.ok) throw new Error(`cover answered ${response.status}`);
     const bitmap = await createImageBitmap(await response.blob());
     const canvas = new (self as any).OffscreenCanvas(SIDE, SIDE);

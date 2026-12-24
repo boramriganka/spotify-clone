@@ -58,7 +58,7 @@ const Search: React.FC = () => {
   useEffect(() => {
     const wanted = text.trim();
     if (wanted.length < 3 || wanted === query || mood) return undefined;
-    const timer = window.setTimeout(() => setParams({ q: wanted, ...(show === 'all' ? {} : { show }) }, { replace: true }), 420);
+    const timer = window.setTimeout(() => setParams({ q: wanted, ...(show === 'all' ? {} : { show }) }, { replace: true }), 600);
     return () => window.clearTimeout(timer);
   }, [text, query, mood, show, setParams]);
 

@@ -203,7 +203,7 @@
 
   p + p { margin-top: 0.7em; }
   cite { font-style: normal; font-weight: 600; }
-  a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+  a:not(.link) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
   &__lead { font-size: 1.35em; line-height: 1.2; letter-spacing: -0.012em; }
   &__raw { font: 400 14px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
   &__acts { display: flex; justify-content: space-between; gap: 16px; }

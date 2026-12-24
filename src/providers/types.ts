@@ -22,6 +22,7 @@ export interface Track {
   bpm?: number;
   key?: string;
   link?: string; // The song's own page at the source
+  mirrors?: string[]; // Other hosts that keep the same cover
 }
 
 export interface Artist {
