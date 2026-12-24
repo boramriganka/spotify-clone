@@ -36,7 +36,9 @@ export class JamendoProvider implements MusicProvider {
       streamUrl: t.audio,
       playability: 'full',
       provider: 'jamendo',
-      type: 'track'
+      type: 'track',
+      releaseDate: t.releasedate || undefined,
+      link: t.shareurl || undefined
     };
   }
 

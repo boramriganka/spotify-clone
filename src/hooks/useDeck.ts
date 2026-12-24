@@ -44,11 +44,12 @@ export const useDeck = () => {
   };
 };
 
-export const statusLine = (status: string, error: string | null): string | null => {
+export const statusLine = (status: string, error: string | null, full = true): string | null => {
   switch (status) {
     case 'loading': return 'Finding the song';
     case 'buffering': return 'Waiting for more of the song';
     case 'blocked': return 'Your browser wants you to press play';
+    case 'ended': return full ? 'You heard it to the end' : 'That was the preview';
     case 'unavailable':
     case 'error': return error || 'This one would not play.';
     default: return null;

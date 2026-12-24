@@ -1,25 +1,48 @@
 import { useEffect, useState } from 'react';
 import { musicService } from '../providers';
 import { Track } from '../providers/types';
-import { isFull } from '../utils/track';
+import { hasCover } from '../utils/covers';
+import { splitTitle } from '../utils/tidyTitle';
+import { uniqueById } from '../utils/track';
 
-/** The shelves on the record page. Each is one question to every source. */
-export const CRATES = [
-  { id: 'full', name: 'Full songs', query: 'Top full songs' },
-  { id: 'new', name: 'New music', query: 'New Music Friday' },
-  { id: 'assamese', name: 'Assamese', query: 'Assamese' },
-  { id: 'cora', name: 'Cora Zea', query: 'Cora Zea' },
-] as const;
+/** The shelves on the record page. Charts where a source has them, a question to every source where not. */
+export const CRATES: { id: string; name: string; load: () => Promise<Track[]> }[] = [
+  { id: 'month', name: 'This month', load: () => musicService.trending('/tracks/trending') },
+  { id: 'underground', name: 'Underground', load: () => musicService.trending('/tracks/trending/underground') },
+  { id: 'jazz', name: 'Jazz', load: () => musicService.trending('/tracks/trending', 'Jazz') },
+  { id: 'ambient', name: 'Ambient', load: () => musicService.trending('/tracks/trending', 'Ambient') },
+  { id: 'assamese', name: 'Assamese', load: () => musicService.searchTracks('Zubeen Garg') },
+];
+
+const SHORTEST = 45, LONGEST = 720, MOST = 24, MOST_PER_ARTIST = 2;
+
+const looksTyped = (name: string) => {
+  const { main } = splitTitle(name);
+  return main.length > 1 && main.length <= 34 && !/\b(playlist|top \d+|mix\s*#?\d+|vol(ume)?\.?\s*\d+|showcase|ringtone|best of)\b/i.test(name);
+};
+
+/** Records, not uploads: something with a cover, a name and a length you would sit through. */
+export const curate = (tracks: Track[]): Track[] => {
+  const by = new Map<string, number>();
+  const picked = uniqueById(tracks).filter(t => {
+    const seen = by.get(t.artist) || 0;
+    const good = hasCover(t.image) && t.duration >= SHORTEST && t.duration <= LONGEST && looksTyped(t.name) && seen < MOST_PER_ARTIST;
+    if (good) by.set(t.artist, seen + 1);
+    return good;
+  }).slice(0, MOST);
+  // The first record is the first thing anyone sees, so it is one whose name fills a wall.
+  const poster = (t: Track) => { const { main } = splitTitle(t.name); return main.length >= 3 && main.length <= 12 && main.split(' ').length <= 2; };
+  const lead = picked.slice(0, 12).findIndex(poster);
+  return lead > 0 ? [picked[lead], ...picked.filter((_, i) => i !== lead)] : picked;
+};
 
 const KEEP_MS = 10 * 60 * 1000;
 const kept = new Map<string, { at: number; tracks: Track[] }>();
 
-const load = async (id: string, query: string): Promise<Track[]> => {
+const load = async ({ id, load: ask }: typeof CRATES[number]): Promise<Track[]> => {
   const hit = kept.get(id);
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.tracks;
-  const all = await musicService.searchTracks(query).catch(() => [] as Track[]);
-  // The sources take the words "full songs" as a hint at best. A crate with that name takes them as a promise.
-  const tracks = id === 'full' ? all.filter(isFull) : all;
+  const tracks = curate(await ask().catch(() => [] as Track[]));
   if (tracks.length) kept.set(id, { at: Date.now(), tracks });
   return tracks;
 };
@@ -32,8 +55,8 @@ export const useCrates = () => {
 
   useEffect(() => {
     let live = true;
-    CRATES.forEach(({ id, query }) => {
-      load(id, query).then(tracks => { if (live) setFound(all => ({ ...all, [id]: tracks })); });
+    CRATES.forEach(crate => {
+      load(crate).then(tracks => { if (live) setFound(all => ({ ...all, [crate.id]: tracks })); });
     });
     return () => { live = false; };
   }, [attempt]);

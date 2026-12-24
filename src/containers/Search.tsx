@@ -37,7 +37,7 @@ const Search: React.FC = () => {
   const [found, setFound] = useState<{ key: string; tracks: Track[]; line: string } | null>(null);
   const key = mood ? `mood:${mood}` : query;
 
-  useEffect(() => { setText(query); }, [query]);
+  useEffect(() => { setText(was => (was.trim() === query ? was : query)); }, [query]);
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
@@ -53,6 +53,14 @@ const Search: React.FC = () => {
     });
     return () => { live = false; };
   }, [key, mood, query, dispatch]);
+
+  // Typing is asking. The address is replaced, not added to, so Back leaves the page and not a letter.
+  useEffect(() => {
+    const wanted = text.trim();
+    if (wanted.length < 3 || wanted === query || mood) return undefined;
+    const timer = window.setTimeout(() => setParams({ q: wanted, ...(show === 'all' ? {} : { show }) }, { replace: true }), 420);
+    return () => window.clearTimeout(timer);
+  }, [text, query, mood, show, setParams]);
 
   const go = (next: Record<string, string>) => setParams(next);
   const submit = (event: React.FormEvent) => { event.preventDefault(); if (text.trim()) go({ q: text.trim(), ...(show === 'all' ? {} : { show }) }); };

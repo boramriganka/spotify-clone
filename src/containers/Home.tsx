@@ -4,11 +4,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../store';
 import { setTracks } from '../store/slices/playerSlice';
 import { setCue } from '../store/slices/uiSlice';
-import { pageTitle } from '../brand';
+import { BRAND, pageTitle } from '../brand';
 import { CRATES, useCrates } from '../core/crates';
 import { useQueueActions } from '../core/queue/useQueue';
 import { useDeck } from '../hooks/useDeck';
-import { useNarrow } from '../hooks/useMedia';
+import { useHint } from '../hooks/useHint';
+import { prefersReducedMotion, useNarrow } from '../hooks/useMedia';
 import { AnyTrack, arrange } from '../utils/track';
 import { Track } from '../providers/types';
 import Crate from '../components/Crate/Crate';
@@ -16,12 +17,23 @@ import Deck from '../components/PlayerBar/Deck';
 import Stage from '../components/Stage/Stage';
 import './Home.scss';
 
+/** Long enough to read the name once. Only on the first visit of a session, and never over a record that was left on. */
+const OPENING_MS = 750;
+let opened = false;
+
 const Home: React.FC = () => {
   const dispatch = useDispatch();
   const narrow = useNarrow();
   const { startPlaybackFromContext } = useQueueActions();
   const { track, staged, isCued, status, toggle } = useDeck();
   const { found, answered, total, retry } = useCrates();
+  const hint = useHint();
+  const [curtain, setCurtain] = useState(() => !opened && !prefersReducedMotion());
+  useEffect(() => {
+    opened = true;
+    const timer = window.setTimeout(() => setCurtain(false), OPENING_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   const preferences = useSelector((state: RootState) => state.preferences);
   const { likedTrackIds, recentlyPlayedIds, tracksById } = useSelector((state: RootState) => state.player);
   const sourceId = useSelector((state: RootState) => state.queue.snapshot?.sourceId);
@@ -34,6 +46,8 @@ const Home: React.FC = () => {
       { id: 'liked', name: 'Liked', tracks: pick(likedTrackIds) },
     ].filter(c => c.tracks.length);
   }, [found, preferences, likedTrackIds, recentlyPlayedIds, tracksById]);
+
+  const nobody = answered === total && !crates.length;
 
   // Come back to the crate the music is coming from.
   const [chosen, setChosen] = useState<string | null>(() => (sourceId?.startsWith('crate-') ? sourceId.slice(6) : null));
@@ -48,14 +62,13 @@ const Home: React.FC = () => {
   const hasCurrent = !!track && !isCued;
   const cueKey = crate && `${crate.id}:${crate.tracks[0].id}`;
   useEffect(() => {
-    if (!hasCurrent && crate) dispatch(setCue({ tracks: crate.tracks as Track[], index: 0, sourceId: `crate-${crate.id}` }));
-  }, [hasCurrent, cueKey]); // the key stands for the crate
+    if (!hasCurrent && crate && !curtain) dispatch(setCue({ tracks: crate.tracks as Track[], index: 0, sourceId: `crate-${crate.id}` }));
+  }, [hasCurrent, cueKey, curtain]); // the key stands for the crate
 
   const play = (picked: AnyTrack) => startPlaybackFromContext({
     sourceType: 'manual', sourceId: `crate-${crate!.id}`, tracks: crate!.tracks, startTrackId: picked.id,
   });
 
-  const nobody = answered === total && !crates.length;
   return (
     <div className="home">
       <Helmet><title>{hasCurrent ? pageTitle(`${track!.name} by ${track!.artist}`) : pageTitle()}</title></Helmet>
@@ -63,7 +76,9 @@ const Home: React.FC = () => {
       <div className="home__stage">
         <Stage
           track={staged}
-          waiting={nobody ? 'No answer' : 'Put a record on'}
+          waiting={nobody ? 'No answer' : BRAND}
+          earned={nobody ? undefined : answered / total}
+          ended={status === 'ended' && staged?.id === track?.id}
           playing={status === 'playing'}
           loading={status === 'loading' && staged?.id === track?.id}
           onToggle={toggle}
@@ -71,7 +86,7 @@ const Home: React.FC = () => {
         />
       </div>
 
-      {narrow && <div className="home__deck"><Deck /></div>}
+      {narrow && !nobody && <div className="home__deck"><Deck /></div>}
 
       {nobody ? (
         <div className="home__none">
@@ -80,13 +95,16 @@ const Home: React.FC = () => {
         </div>
       ) : crate ? (
         <section className="home__crates" aria-label="Crates">
-          <div className="words" role="group" aria-label="Choose a crate">
-            {crates.map(c => <button key={c.id} type="button" aria-pressed={c === crate} onClick={() => setChosen(c.id)}>{c.name}</button>)}
+          <div className="home__names">
+            <div className="words" role="group" aria-label="Choose a crate">
+              {crates.map(c => <button key={c.id} type="button" aria-pressed={c === crate} onClick={() => setChosen(c.id)}>{c.name}</button>)}
+            </div>
+            {hint && !narrow && <p className="home__hint">Turn the record to move through the song. Press the sleeve to read it.</p>}
           </div>
-          <Crate key={crate.id} tracks={crate.tracks} activeId={track?.id} label={crate.name} onPick={play} />
+          <Crate key={crate.id} tracks={crate.tracks} activeId={track?.id} outId={staged?.id} label={crate.name} onPick={play} />
         </section>
       ) : (
-        <p className="home__wait" role="status">Sorting the crates, {answered} of {total}<i style={{ transform: `scaleX(${answered / total})` }} /></p>
+        <p className="home__crates home__wait" role="status">Sorting the crates, {answered} of {total}</p>
       )}
     </div>
   );

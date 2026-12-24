@@ -5,7 +5,9 @@
 *::before,
 *::after { box-sizing: border-box; min-width: 0; }
 
-html { scroll-padding-top: calc(var(--top) + 16px); -webkit-text-size-adjust: 100%; background: var(--ground); }
+html { scrollbar-color: var(--quiet) var(--ground); scroll-padding-top: calc(var(--top) + 16px); -webkit-text-size-adjust: 100%; background: var(--ground); }
+
+::selection { background: var(--ink); color: var(--ground); }
 
 body {
   margin: 0;

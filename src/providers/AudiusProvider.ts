@@ -28,11 +28,24 @@ export class AudiusProvider implements MusicProvider {
       album: t.title, // Audius tracks are often singles
       duration: t.duration,
       image: t.artwork ? t.artwork['150x150'] || t.artwork['480x480'] : 'https://via.placeholder.com/150',
-      streamUrl: `${AUDIUS_API_BASE}/tracks/${t.id}/stream`,
-      playability: 'full',
+      streamUrl: `${AUDIUS_API_BASE}/tracks/${t.id}/stream?app_name=${BRAND}`,
+      // Some songs are sold or kept for followers. Audius lists them but will not stream them.
+      playability: t.access?.stream === false || t.is_streamable === false ? 'unavailable' : 'full',
       provider: 'audius',
-      type: 'track'
+      type: 'track',
+      originalName: t.orig_filename || undefined,
+      releaseDate: t.release_date || undefined,
+      genre: t.genre || undefined,
+      bpm: t.bpm ? Math.round(t.bpm) : undefined,
+      key: t.musical_key || undefined,
+      link: t.permalink ? `https://audius.co${t.permalink}` : undefined
     };
+  }
+
+  /** What people are playing right now. `path` picks the chart, `genre` narrows it. */
+  async trending(path: '/tracks/trending' | '/tracks/trending/underground', genre?: string): Promise<Track[]> {
+    const results = await this.fetch(path, { limit: 60, time: 'month', ...(genre ? { genre } : {}) });
+    return results ? results.map((t: any) => this.mapTrack(t)) : [];
   }
 
   async searchTracks(query: string): Promise<Track[]> {

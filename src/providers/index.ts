@@ -10,10 +10,11 @@ const CHECK_TIMEOUT_MS = 8000;
 
 class MusicService {
   private providers: MusicProvider[];
+  private audius = new AudiusProvider();
 
   constructor() {
     this.providers = [
-      new AudiusProvider(),
+      this.audius,
       new JamendoProvider(),
       new iTunesProvider()
     ];
@@ -42,7 +43,13 @@ class MusicService {
     combined.push(...itunesTracks);
 
     // Adapters stay as they are. Names are cleaned here, once, on the way in.
-    return combined.map(item => (item.type === 'track' ? tidyTrack(item) : item));
+    return combined
+      .filter(item => item.type !== 'track' || item.playability !== 'unavailable')
+      .map(item => (item.type === 'track' ? tidyTrack(item) : item));
+  }
+
+  async trending(path: '/tracks/trending' | '/tracks/trending/underground', genre?: string): Promise<Track[]> {
+    return (await this.audius.trending(path, genre)).filter(t => t.playability === 'full').map(tidyTrack);
   }
 
   async searchTracks(query: string): Promise<Track[]> {

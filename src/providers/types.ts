@@ -16,6 +16,12 @@ export interface Track {
   type: 'track';
   liked?: boolean;
   originalName?: string; // What the file called it, when that differs from `name`
+  // Liner notes. Only what the source tells us, so any of them can be missing.
+  releaseDate?: string;
+  genre?: string;
+  bpm?: number;
+  key?: string;
+  link?: string; // The song's own page at the source
 }
 
 export interface Artist {

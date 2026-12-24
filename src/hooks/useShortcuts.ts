@@ -9,6 +9,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Space', 'Play or pause'],
   ['Right, left', 'Next record, previous record'],
   ['M', 'Mute'],
+  ['F', 'Full screen'],
   ['/', 'Search'],
 ];
 
@@ -29,7 +30,9 @@ export const useShortcuts = () => {
       else if (event.key === 'ArrowRight' && !el.closest('[role="slider"]')) act(deck.next);
       else if (event.key === 'ArrowLeft' && !el.closest('[role="slider"]')) act(deck.previous);
       else if (event.key === 'm' || event.key === 'M') act(player.toggleMuted);
-      else if (event.key === '/') act(() => navigate('/search'));
+      else if ((event.key === 'f' || event.key === 'F') && document.documentElement.requestFullscreen) {
+        act(() => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); });
+      } else if (event.key === '/') act(() => navigate('/search'));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

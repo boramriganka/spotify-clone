@@ -1,0 +1,83 @@
+@import '../styles/mixins.scss';
+
+// Each part is a room of its own, edge to edge, so the page is walked through and not read down.
+.notes-part {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px clamp(28px, 6vw, 110px);
+  align-items: center;
+  min-height: min(860px, 92vh);
+  padding: clamp(48px, 7vw, 112px) var(--gut);
+  background: var(--ground);
+  color: var(--ink);
+
+  h2 { margin-bottom: 22px; font-size: clamp(40px, 5.4vw, 88px); }
+  p + p { margin-top: 18px; }
+  p:not(.lead) { max-width: 52ch; }
+  .words { margin-top: 16px; }
+
+  &__plate { display: grid; gap: 28px; }
+  &__plate label > span { display: block; margin-bottom: 6px; font-size: 15px; color: var(--quiet); }
+  &__plate label output { display: block; margin-top: 8px; font-size: 17px; }
+
+  &--wide { grid-template-columns: minmax(0, 1fr); align-content: center; .lead { max-width: 60ch; } }
+  @include narrow { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+}
+
+.notes-disc {
+  position: relative;
+  width: min(100%, 560px, 56vh);
+  min-width: 240px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+
+  canvas { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 14px 40px rgb(0 0 0 / 30%); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+}
+
+.notes-top { display: grid; gap: 26px; }
+
+// The number itself, as large as it deserves, with the two loudnesses drawn across it.
+.notes-two {
+  position: relative;
+  height: clamp(220px, 38vh, 420px);
+  border-block: 1px solid var(--rule);
+
+  output {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font: 850 clamp(110px, 19vw, 300px)/0.8 var(--sans);
+    font-stretch: 100%;
+    letter-spacing: -0.06em;
+  }
+
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  path { fill: none; stroke: var(--ground); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+  path:not(.notes-two__now) { stroke: var(--accent); }
+  .notes-two__now { stroke: var(--accent); stroke-width: 1px; }
+  i { position: absolute; width: 16px; height: 16px; margin: -8px; background: var(--accent); box-shadow: 0 0 0 3px var(--ground); }
+  span { position: absolute; top: 12px; left: 0; font-size: 15px; }
+  span + span { left: auto; right: 0; }
+}
+
+.notes-facts {
+  max-width: 900px;
+  div { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr); gap: 20px; padding: 12px 0; border-top: 1px solid var(--rule); }
+  dt { color: var(--quiet); }
+  dd { max-width: 60ch; }
+  a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+}
+
+.notes-name {
+  font: 850 clamp(30px, 5.6vw, 92px)/0.95 var(--sans);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  small { display: block; margin-top: 0.5em; font: 440 17px/1.4 var(--sans); letter-spacing: 0; color: var(--quiet); }
+}
+
+.notes-end { display: grid; gap: 28px; justify-items: start; padding: clamp(48px, 7vw, 112px) var(--gut); background: var(--ground); color: var(--ink); h2 { font-size: clamp(36px, 4.4vw, 68px); } .notes-facts { width: 100%; } }

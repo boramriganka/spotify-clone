@@ -46,7 +46,7 @@ const Cover: React.FC<CoverProps> = ({ record, size, alt = '', eager }) => {
   return (
     <span className="cover">
       {src
-        ? <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setFailed(n => n + 1)} />
+        ? <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} {...(eager ? { fetchpriority: 'high' } as any : {})} onError={() => setFailed(n => n + 1)} />
         : <><DrawnSleeve record={record} />{alt && <span className="sr">{alt}</span>}</>}
     </span>
   );

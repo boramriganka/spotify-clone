@@ -1,0 +1,11 @@
+.flight {
+  position: fixed;
+  z-index: 24;
+  pointer-events: none;
+  will-change: transform, clip-path;
+
+  // The edge of the card, for covers that are the colour of the wall.
+  &::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px var(--rule); }
+
+  &--in { z-index: 26; }
+}

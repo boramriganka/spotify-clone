@@ -8,7 +8,7 @@
   scroll-padding-inline: var(--gut);
   @include no-scrollbar;
 
-  ul { display: flex; width: max-content; padding: 10px var(--gut) 0; }
+  ul { display: flex; width: max-content; padding: 28px var(--gut) 0; margin-top: -18px; }
 }
 
 .spine {
@@ -22,8 +22,10 @@
   background: var(--ground);
   color: var(--ink);
   // Two records of the same colour still need an edge between them.
-  box-shadow: inset 1px 0 0 var(--rule), 0 10px 0 var(--ground);
-  transition: transform var(--regular) var(--out);
+  box-shadow: inset 1px 0 0 var(--rule), 0 34px 0 var(--ground);
+  transition: transform var(--regular) var(--out), background-color var(--regular);
+  animation: stand 0.5s var(--out) backwards;
+  animation-delay: calc(var(--i) * 28ms);
 
   &::before { // where the accent of its cover shows
     content: '';
@@ -34,13 +36,23 @@
     transition: height var(--regular) var(--out);
   }
 
-  b, span { @include truncate; display: block; max-width: 100%; }
+  b, span:not(.sr) { @include truncate; display: block; max-width: 100%; }
   b { font: 640 16px/1.25 var(--sans); }
-  span { font: 440 14px/1.3 var(--sans); }
+  span:not(.sr) { font: 440 14px/1.3 var(--sans); }
 
-  &:hover { transform: translateY(-6px); }
-  &[aria-pressed='true'] { transform: translateY(-10px); }
-  &[aria-pressed='true']::before { height: 15px; }
+  &:hover { transform: translateY(-8px); }
+  // Asked for, not here yet: pulled half out of the crate until its sound arrives.
+  &[aria-pressed='true']:not([data-out]) { transform: translateY(-26px); }
+
+  &[data-out] {
+    transform: none;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--rule);
+
+    &::before { background: var(--rule); height: 1px; }
+  }
+
+  &__time { position: absolute; inset: 0 0 auto; height: 5px; background: var(--accent); transform-origin: 0 0; transition: transform 0.25s linear; }
   &:focus-visible { outline-offset: -5px; }
 
   &--thin {
@@ -50,3 +62,5 @@
     b { max-height: 100%; font: 560 14px/46px var(--sans); writing-mode: vertical-rl; transform: rotate(180deg); }
   }
 }
+
+@keyframes stand { from { transform: translateY(100%); } }

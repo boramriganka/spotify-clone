@@ -18,3 +18,10 @@ export const spoken = (seconds: number): string => {
 };
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** "16 December 2026", or nothing when the date is missing or makes no sense. */
+export const longDate = (value?: string | null): string => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime()) || date.getFullYear() < 1900) return '';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};

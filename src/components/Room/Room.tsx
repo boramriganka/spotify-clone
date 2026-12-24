@@ -14,6 +14,15 @@ const paint = (tokens: Tokens) => {
   root.style.colorScheme = isLight(tokens) ? 'light' : 'dark';
 };
 
+/** The tab wears the record too. */
+const paintIcon = (tokens: Tokens) => {
+  const { '--ground': ground, '--ink': ink, '--accent': accent } = toVars(tokens);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${ground}"/>`
+    + `<circle cx="48" cy="48" r="38" fill="#0e0d0c" stroke="${ink}" stroke-opacity=".4"/>`
+    + `<circle cx="48" cy="48" r="30" fill="none" stroke="${ink}" stroke-width="3"/><circle cx="48" cy="48" r="15" fill="${accent}"/><circle cx="48" cy="48" r="3" fill="#0e0d0c"/></svg>`;
+  document.querySelector('link[rel="icon"][type="image/svg+xml"]')?.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svg)}`);
+};
+
 /**
  * Paints the whole interface in the colours of the record on the stage. It draws nothing itself:
  * it reads the crossfade number and sets the tokens on the root.
@@ -44,6 +53,7 @@ const Room: React.FC = () => {
       to.current = target;
       base.current = last.current;
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', toVars(target)['--ground']);
+      paintIcon(target);
       if (prefersReducedMotion()) {
         shown.current = target;
         paint(target);
