@@ -20,6 +20,23 @@ const fitText = (ctx: CanvasRenderingContext2D, text: string, width: number) => 
   return `${cut.trim()}…`;
 };
 
+/** The paper in the middle, drawn into a square whose edge is the edge of the label. */
+export const drawLabel = (track: AnyTrack, tokens: Tokens, px = 512): HTMLCanvasElement => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = px;
+  const ctx = canvas.getContext('2d')!;
+  const R = px / 2;
+  ctx.fillStyle = css(tokens.accent);
+  ctx.fillRect(0, 0, px, px);
+  ctx.fillStyle = css(readable(tokens.ground, tokens.accent, 4.5));
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${R * 0.22}px Archivo, sans-serif`;
+  ctx.fillText(fitText(ctx, track.name, R * 1.45), R, R * 0.62);
+  ctx.font = `450 ${R * 0.155}px Archivo, sans-serif`;
+  ctx.fillText(fitText(ctx, track.artist, R * 1.45), R, R * 1.5);
+  return canvas;
+};
+
 export const drawDisc = (canvas: HTMLCanvasElement, track: AnyTrack, tokens: Tokens, side: number) => {
   const px = Math.max(1, Math.round(side * Math.min(2, window.devicePixelRatio || 1)));
   canvas.width = canvas.height = px;

@@ -1,10 +1,12 @@
 import { musicService } from '../../providers';
 import { RootState } from '../../store';
 import { coverAt } from '../../utils/covers';
+import { isFull } from '../../utils/track';
 import { NeoTrack, normalizeTrack } from '../../utils/trackNormalizer';
 import { nextIndex } from '../queue/queueSlice';
 import { queueActions } from '../queue/useQueue';
 import { LIGHTS_UP_MS, runCrossfade } from './crossfade';
+import { needleDown, runoutTurn, wakeSounds } from './sounds';
 import { playbackActions } from './usePlaybackController';
 import { setDuration, setError, setOnAir, setPosition, setStatus, setWantsPlay } from './playbackSlice';
 
@@ -13,6 +15,11 @@ interface AppStore { dispatch: (action: any) => any; getState: () => RootState; 
 const PREPARE_SECONDS = 20;
 const SKIP_AFTER_MS = 2000;
 const MOST_FAILURES_IN_A_ROW = 5;
+const SPIN_UP_MS = 320;
+const BRAKE_MS = 420;
+const SLOWEST = 0.3;
+export const TURN_MS = 1800; // 33⅓ turns a minute
+export const RUNOUT_TURNS = 4;
 const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 /** iPhones ignore volume set from a page, so two records there would shout over each other. */
@@ -44,6 +51,8 @@ export class Engine {
   /** Goes up whenever the decks change hands, so a fade that was overtaken leaves them alone. */
   private turn = 0;
   private cueId: string | null = null;
+  private stopMotor: () => void = () => {};
+  private runoutTimer = 0;
   private prepared: { id: string; url: string } | null = null;
   private failures = 0;
   private skipTimer = 0;
@@ -54,6 +63,9 @@ export class Engine {
   constructor(private readonly decks: HTMLAudioElement[], private readonly store: AppStore) {
     this.queue = queueActions(store);
     decks.forEach((deck, i) => {
+      // A slowing record drops in pitch. Browsers correct that unless told not to.
+      (deck as any).preservesPitch = false;
+      (deck as any).webkitPreservesPitch = false;
       const on = (name: string, handler: () => void) => this.listen(deck, name, () => {
         if (i === this.live && deck.getAttribute('src') !== SILENCE) handler();
       });
@@ -74,6 +86,8 @@ export class Engine {
   dispose() {
     this.unsubscribe();
     window.clearTimeout(this.skipTimer);
+    window.clearInterval(this.runoutTimer);
+    this.stopMotor();
     this.finishFade();
     this.listeners.forEach(([target, name, handler]) => target.removeEventListener(name, handler));
     this.decks.forEach(deck => this.eject(deck));
@@ -144,6 +158,8 @@ export class Engine {
   private async load(track: NeoTrack | null) {
     const id = this.loadId;
     window.clearTimeout(this.skipTimer);
+    window.clearInterval(this.runoutTimer);
+    this.stopMotor();
     this.cueId = null;
     this.turn += 1;
     if (this.overlapping) {
@@ -200,13 +216,34 @@ export class Engine {
     this.describe(track);
   }
 
+  private get turntable() { return this.store.getState().preferences.turntable; }
+  private get loudness() { return this.muted ? 0 : Math.max(0, this.volume); }
+
+  /** The motor has weight. Bring the platter to speed, or let it run down, and take the pitch with it. */
+  private motor(from: number, to: number, ms: number, done?: () => void) {
+    this.stopMotor();
+    const { deck } = this;
+    const started = performance.now();
+    const rate = (value: number) => { try { deck.playbackRate = value; } catch { /* this browser will not go so slow */ } };
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - started) / ms);
+      rate(from + (to - from) * (1 - (1 - t) ** 2));
+      if (t >= 1) { done?.(); this.stopMotor(); }
+    };
+    rate(from);
+    const timer = window.setInterval(tick, 24);
+    this.stopMotor = () => { window.clearInterval(timer); rate(1); this.stopMotor = () => {}; };
+  }
+
   private start() {
+    window.clearInterval(this.runoutTimer);
     const id = this.loadId;
     if (!this.deck.getAttribute('src')) {
       if (!this.arriving && this.playback.currentTrack) this.load(this.playback.currentTrack);
       return;
     }
     if (this.arriving) this.send(setStatus('loading'));
+    else if (this.turntable && !this.deck.ended) this.motor(this.deck.paused ? SLOWEST : this.deck.playbackRate, 1, SPIN_UP_MS);
     const promise = this.deck.play();
     if (promise) {
       promise.catch((error: DOMException) => {
@@ -225,7 +262,13 @@ export class Engine {
 
   private stop() {
     this.finishFade();
-    this.decks.forEach(deck => deck.pause());
+    this.other.pause();
+    if (this.turntable && !this.arriving && !this.deck.paused && !this.deck.ended) {
+      const { deck } = this;
+      this.motor(deck.playbackRate, SLOWEST, BRAKE_MS, () => { deck.pause(); this.send(setPosition(deck.currentTime * 1000)); });
+    } else {
+      this.deck.pause();
+    }
     this.send(setStatus('paused'));
     this.setMediaState('paused');
   }
@@ -244,6 +287,7 @@ export class Engine {
     const wasAudible = !leaving.paused && !leaving.ended;
     const fade = wasAudible && canFade && seconds > 0;
     if (wasAudible && !fade) this.eject(leaving);
+    if (!wasAudible && this.turntable) needleDown(this.loudness);
 
     this.overlapping = fade;
     this.overlap = 0;
@@ -309,8 +353,24 @@ export class Engine {
       this.send(setWantsPlay(false));
       this.send(setStatus('ended'));
       this.setMediaState('paused');
+      this.runout();
     }
   };
+
+  /** Heard to the end, and nothing after it. The needle rides the last groove for a few turns, then lifts. */
+  private runout() {
+    const track = this.playback.currentTrack;
+    window.clearInterval(this.runoutTimer);
+    if (!track || !isFull(track) || !this.turntable) return;
+    let turns = 0;
+    const turn = () => {
+      turns += 1;
+      runoutTurn(this.loudness);
+      if (turns >= RUNOUT_TURNS) window.clearInterval(this.runoutTimer);
+    };
+    this.runoutTimer = window.setInterval(turn, TURN_MS);
+    turn();
+  }
 
   private fail(message: string, status: 'error' | 'unavailable' = 'error') {
     const id = this.loadId;
@@ -332,6 +392,7 @@ export class Engine {
 
   /** Safari only lets a player start by itself once a finger has started it. Do both on the first touch. */
   private unlock = () => {
+    wakeSounds();
     this.listeners.filter(([, , handler]) => handler === this.unlock)
       .forEach(([target, name]) => target.removeEventListener(name, this.unlock));
     this.decks.filter(deck => !deck.getAttribute('src')).forEach(deck => {

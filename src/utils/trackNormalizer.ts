@@ -15,6 +15,11 @@ export type NeoTrack = {
   source?: 'itunes' | 'audius' | 'jamendo' | 'local' | 'unknown';
   playability?: PlayabilityStatus;
   originalName?: string; // What the file called it, when that differs from `name`
+  releaseDate?: string;
+  bpm?: number;
+  key?: string;
+  link?: string;
+  mirrors?: string[];
   raw?: any;
 };
 
@@ -85,6 +90,11 @@ export const normalizeTrack = (track: any): NeoTrack | null => {
     source: track.provider || (track.kind === 'song' ? 'itunes' : 'unknown'),
     ...(track.playability ? { playability: track.playability } : {}),
     ...(originalName ? { originalName } : {}),
+    ...(track.releaseDate ? { releaseDate: track.releaseDate } : {}),
+    ...(track.mirrors ? { mirrors: track.mirrors } : {}),
+    ...(track.bpm ? { bpm: track.bpm } : {}),
+    ...(track.key ? { key: track.key } : {}),
+    ...(track.link || track.trackViewUrl ? { link: track.link || track.trackViewUrl } : {}),
     raw: track
   };
 };

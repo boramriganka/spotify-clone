@@ -8,27 +8,42 @@
 
   &__stage { display: flex; flex: 1 1 0; min-height: 340px; padding: 14px var(--gut) 22px; }
 
+  // Its room is kept while the sources are still answering, so nothing is pushed about when they do.
+  &__crates { min-height: 158px; }
   &__crates .words { padding-inline: var(--gut); }
   // Records stand on the bar, so the strip ends exactly where the bar begins.
   &__crates .crate { margin-bottom: 0; }
 
   &__none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 20px var(--gut) 40px; }
 
-  &__wait {
-    position: relative;
-    margin: 0 var(--gut) 40px;
-    padding-bottom: 12px;
-    color: var(--quiet);
-    border-bottom: 1px solid var(--rule);
+  &__wait { padding: 11px var(--gut) 0; color: var(--quiet); }
 
-    i { position: absolute; inset: auto 0 -1px; height: 2px; background: var(--ink); transform-origin: 0 0; transition: transform var(--regular) var(--out); }
-  }
+  &__names { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  &__hint { padding-right: var(--gut); color: var(--quiet); font-size: 15px; white-space: nowrap; @include truncate; }
 
   @include narrow {
     min-height: 0;
     &__stage { flex: none; height: clamp(320px, 50vh, 460px); padding-bottom: 14px; }
-    &__deck { padding: 0 var(--gut) 14px; }
+    // A phone on its side: leave room for the controls.
+    @media (max-height: 480px) { &__stage { height: 62vh; min-height: 200px; } }
+    &__deck { min-height: 236px; padding: 0 var(--gut) 14px; }
+    &__crates { min-height: 182px; }
     &__crates { padding-bottom: 24px; }
     &__crates .words { flex-wrap: nowrap; overflow-x: auto; @include no-scrollbar; button { flex: none; } }
   }
+}
+
+// Lights down. Nobody has moved for a while, so the room is left to the record. Any movement brings it back.
+[data-lights='down'] body { cursor: none; }
+
+.top,
+.bar,
+.home__crates,
+.home__deck,
+.home__stage > .stage { transition: opacity 0.4s var(--out), transform 0.7s var(--out); }
+
+[data-lights='down'] {
+  .top, .bar, .home__crates, .home__deck { opacity: 0; transition-duration: 1.4s; pointer-events: none; }
+  .home__stage > .stage { transform: translateY(var(--lift, 9vh)) scale(1.06); transition-duration: 2.4s; }
+  .stage__front { opacity: 0; transition-duration: 1.4s; }
 }

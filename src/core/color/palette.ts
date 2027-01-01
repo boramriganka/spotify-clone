@@ -43,6 +43,25 @@ export const fromOklab = ([L, a, b]: Lab): RGB => {
   ];
 };
 
+const inGamut = ([L, a, b]: Lab) => {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].every(v => v > -0.002 && v < 1.002);
+};
+
+/** The same hue at another lightness, as strong as a screen can show it there. */
+const atLightness = ([, a, b]: Lab, L: number): RGB => {
+  let lo = 0, hi = 1;
+  if (!inGamut([L, a, b])) for (let i = 0; i < 6; i++) { const k = (lo + hi) / 2; if (inGamut([L, a * k, b * k])) lo = k; else hi = k; }
+  else lo = 1;
+  return fromOklab([L, a * lo, b * lo]);
+};
+
 export const mix = (a: RGB, b: RGB, t: number): RGB => {
   if (t <= 0) return a;
   if (t >= 1) return b;
@@ -60,7 +79,8 @@ export const contrast = (a: RGB, b: RGB) => {
 const chroma = (c: RGB) => { const [, a, b] = toOklab(c); return Math.hypot(a, b); };
 
 /**
- * Move a colour toward white or black until it reads on `ground`. It keeps its side when it can,
+ * Make a colour lighter or darker until it reads on `ground`, and keep its hue while doing it:
+ * mixed with white, a red would turn pink. It keeps its side when it can,
  * and crosses over only when its own side cannot get there. One of the two always reaches 4.5.
  */
 export const readable = (color: RGB, ground: RGB, min = 4.5): RGB => {
@@ -70,12 +90,15 @@ export const readable = (color: RGB, ground: RGB, min = 4.5): RGB => {
   const pole = poles.find(p => contrast(p, ground) >= min)
     || (contrast(poles[0], ground) >= contrast(poles[1], ground) ? poles[0] : poles[1]);
   if (contrast(pole, ground) < min) return pole;
+  const lab = toOklab(color);
+  const end = pole[0] ? 1 : 0;
+  const at = (t: number) => (t >= 1 ? pole : atLightness(lab, lab[0] + (end - lab[0]) * t));
   let lo = 0, hi = 1;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 9; i++) {
     const t = (lo + hi) / 2;
-    if (contrast(mix(color, pole, t), ground) >= min) hi = t; else lo = t;
+    if (contrast(at(t), ground) >= min) hi = t; else lo = t;
   }
-  return mix(color, pole, hi);
+  return at(hi);
 };
 
 /** k-means in OKLab. Seeds are the most common colour, then whatever is furthest from the seeds so far. */
@@ -117,8 +140,22 @@ export const swatches = (pixels: ArrayLike<number>, count = 5): Swatch[] => {
     sizes = sum.map(s => s[3]);
     sum.forEach((s, i) => { if (s[3]) centres[i] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
   }
+  // An average of a photograph is mud. Each group is spoken for by its stronger half instead.
+  const groups: Lab[][] = centres.map(() => []);
+  pts.forEach(p => {
+    let at = 0, near = Infinity;
+    centres.forEach((c, i) => { const d = dist(c, p); if (d < near) { near = d; at = i; } });
+    groups[at].push(p);
+  });
+  const spokesman = (group: Lab[], centre: Lab): Lab => {
+    if (group.length < 4) return centre;
+    const strong = group.map(p => ({ p, c: Math.hypot(p[1], p[2]) })).sort((a, b) => b.c - a.c)
+      .slice(Math.floor(group.length * 0.05), Math.ceil(group.length * 0.4));
+    const sum = strong.reduce((t, { p }) => [t[0] + p[0], t[1] + p[1], t[2] + p[2]], [0, 0, 0]);
+    return [sum[0] / strong.length, sum[1] / strong.length, sum[2] / strong.length];
+  };
   return centres
-    .map((c, i) => ({ rgb: fromOklab(c), weight: sizes[i] / pts.length }))
+    .map((c, i) => ({ rgb: fromOklab(spokesman(groups[i], c)), weight: sizes[i] / pts.length }))
     .filter(s => s.weight > 0)
     .sort((a, b) => b.weight - a.weight);
 };
@@ -133,7 +170,7 @@ export const tokensFrom = (colours: Swatch[]): Tokens => {
   let ink: RGB = luminance(ground) > 0.35 ? [20, 18, 15] : [246, 241, 230];
   let best = -1;
   colours.forEach(g => {
-    const own = g.weight ** 0.6 * (0.4 + clamp(chroma(g.rgb) / 0.12));
+    const own = g.weight ** 0.5 * (0.34 + clamp(chroma(g.rgb) / 0.15));
     colours.forEach(i => {
       if (i === g) return;
       const score = own * clamp(contrast(g.rgb, i.rgb) / 7, 0.3, 1);

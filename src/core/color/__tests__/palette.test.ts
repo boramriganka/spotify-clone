@@ -31,6 +31,21 @@ describe('palette', () => {
     }
   });
 
+  it('keeps a red red when it has to be lighter', () => {
+    const [r, g, b] = readable([200, 20, 40], [40, 8, 12], 4.5);
+    expect(contrast([r, g, b], [40, 8, 12])).toBeGreaterThanOrEqual(4.49);
+    expect(r - Math.max(g, b)).toBeGreaterThan(90); // pink would be close to grey
+  });
+
+  it('does not turn a black and red photograph brown', () => {
+    const rand = random(3);
+    const noisy = (c: RGB, n: number): [RGB, number][] => Array.from({ length: n }, () => [c.map(v => Math.max(0, Math.min(255, Math.round(v + (rand() - 0.5) * 70)))) as RGB, 1]);
+    const t = tokensFrom(swatches(cover(...noisy([18, 14, 14], 1100), ...noisy([214, 40, 58], 800), ...noisy([235, 230, 225], 300))));
+    const strong = [t.ground, t.accent].some(c => c[0] - Math.max(c[1], c[2]) > 110);
+    expect(strong).toBe(true);
+    reads(t);
+  });
+
   it('handles one flat colour, pure white and pure black', () => {
     ([[255, 255, 255], [0, 0, 0], [128, 128, 128], [255, 0, 0]] as RGB[]).forEach(c => reads(tokensFrom(swatches(cover([c, 50])))));
     expect(tokensFrom([])).toBe(DARK_ROOM);

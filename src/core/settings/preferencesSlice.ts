@@ -6,6 +6,8 @@ export interface Preferences {
   crossfade: number;
   preferFull: boolean;
   hidePreviews: boolean;
+  /** The needle, the motor and the last groove. Never over the music. */
+  turntable: boolean;
 }
 
 export const CROSSFADES = [0, 0.9, 4, 8];
@@ -21,6 +23,7 @@ const initialState: Preferences = {
   crossfade: 0.9,
   preferFull: true,
   hidePreviews: false,
+  turntable: true,
   ...fromOldSettings(),
   ...storage.load<Partial<Preferences>>('preferences', {}),
 };

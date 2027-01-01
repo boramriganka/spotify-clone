@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { storage } from '../persistence/storage';
-import { coverAt, hasCover, seedOf } from '../../utils/covers';
+import { coverSources, hasCover, seedOf } from '../../utils/covers';
 import { Tokens, inventedTokens, swatches, tokensFrom } from './palette';
 
-interface Coloured { id: string; name: string; image?: string | null; artwork?: string | null }
+interface Coloured { id: string; name: string; image?: string | null; artwork?: string | null; mirrors?: string[] }
 
-const KEY = 'palettes_v1';
+const KEY = 'palettes_v2';
 const LIMIT = 200;
 
 // Colours stay with the cover: in memory for this visit, in storage for the next one.
@@ -65,6 +65,15 @@ const read = (url: string): Promise<Tokens | null> => {
   });
 };
 
+/** One address after another until one of them can be read. */
+const readAny = async (urls: string[]): Promise<Tokens | null> => {
+  for (let i = 0; i < urls.length; i++) {
+    const tokens = await read(urls[i]);
+    if (tokens) return tokens;
+  }
+  return null;
+};
+
 const keyOf = (track: Coloured) => track.image || track.artwork || '';
 
 export const fallbackTokens = (track: Coloured) => inventedTokens(seedOf(track.id + track.name));
@@ -77,7 +86,7 @@ export const loadTokens = (track: Coloured): Promise<Tokens> => {
   if (hit) return Promise.resolve(hit);
   if (!hasCover(key)) return Promise.resolve(fallbackTokens(track));
   if (!pending.has(key)) {
-    pending.set(key, read(coverAt(key, 100, 1) as string).then(tokens => {
+    pending.set(key, readAny(coverSources(track, 100, 1)).then(tokens => {
       pending.delete(key);
       if (tokens) remember(key, tokens);
       return tokens;

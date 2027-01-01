@@ -31,6 +31,22 @@ export const coverAt = (url: string | null | undefined, cssPx: number, dpr = den
   return url;
 };
 
+interface Covered { image?: string | null; artwork?: string | null; mirrors?: string[] }
+
+/**
+ * Every address worth trying for a cover, best first. Audius keeps artwork on dozens of volunteer
+ * hosts and any one of them can be down, so the same picture is asked for elsewhere before giving up.
+ */
+export const coverSources = (record: Covered, cssPx: number, dpr = density()): string[] => {
+  const original = record.image || record.artwork;
+  const sized = coverAt(original, cssPx, dpr);
+  if (!sized || !original) return [];
+  const elsewhere = (record.mirrors || []).slice(0, 3).map(host => {
+    try { return new URL(sized).pathname && host.replace(/\/$/, '') + new URL(sized).pathname; } catch { return ''; }
+  });
+  return Array.from(new Set([sized, ...elsewhere, original].filter(Boolean)));
+};
+
 /** Stable small number from a string, for drawn sleeves and fallback colours. */
 export const seedOf = (text: string): number => {
   let h = 2166136261;

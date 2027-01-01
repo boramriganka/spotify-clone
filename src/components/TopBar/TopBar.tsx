@@ -8,6 +8,7 @@ const PAGES = [
   { to: '/search', name: 'Search' },
   { to: '/library', name: 'Library' },
   { to: '/taste', name: 'Taste' },
+  { to: '/notes', name: 'Notes' },
   { to: '/settings', name: 'Settings' },
 ];
 

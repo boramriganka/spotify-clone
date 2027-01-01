@@ -63,18 +63,29 @@ export const tidyTitle = (raw: string, artist?: string): string => {
   return s || raw.trim();
 };
 
-const VERSION = 'remaster|remix|mix|version|edit|live|acoustic|demo|mono|stereo|instrumental|bonus|deluxe|feat|ft|from|\\d{4}$';
-const SPLIT = new RegExp(`^(.+?)\\s*(?:(\\s[([].*|\\s\\|\\s.*)|(\\s[-–]\\s(?=.*\\b(?:${VERSION})).*)|(\\s(?:feat|ft)\\.?\\s.*))$`, 'i');
+// What may follow a dash without being the song: "2017 Remaster", "Radio Edit", "Live at Leeds".
+const VERSION = /^(?:\d{4}\s+)?(?:(?:[\p{L}\d'’.&]+\s+){0,4}(?:remaster(?:ed)?|remix|mix|version|edit|flip|bootleg|rework|vip|dub|cut|mono|stereo|demo|instrumental|acoustic|reprise)|(?:remaster(?:ed)?|live|acoustic|demo|instrumental|bonus|deluxe|from|feat\.?|ft\.?)(?:\s.*)?)(?:\s+\d{4})?$|^\d{4}$/iu;
+const PICTURES = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu;
 
 /**
- * "Song (feat. X) - Remastered 2011" → the part you would shout, and the part you would mumble.
- * A dash only splits when a version follows it: in "Pink Floyd - Time" both halves are the name.
+ * The part you would shout, and the part you would mumble.
+ * "Heroes - 2017 Remaster" shouts Heroes. "Fontaines D.C. - Starburster (Remix)" shouts Starburster.
  */
 export const splitTitle = (name: string): { main: string; rest: string } => {
-  const m = SPLIT.exec(name.trim());
-  if (!m) return { main: name.trim(), rest: '' };
-  const rest = (m[2] || m[3] || m[4] || '').trim();
-  return { main: m[1].trim(), rest: rest.replace(/^[-–|]\s*/, '').replace(/^[([]\s*([^()[\]]*)[)\]]$/, '$1') };
+  const whole = name.replace(PICTURES, '').replace(/\s{2,}/g, ' ').trim() || name.trim();
+  const mumbled: string[] = [];
+  // Brackets, bars and guests go first. A title that opens with a bracket keeps it: "(I Can't Get No) Satisfaction".
+  let main = whole.replace(/^(.+?)\s*(\s[([].*|\s\|\s.*|\s(?:feat|ft)\.?\s.*)$/i, (_, kept, rest) => {
+    mumbled.push(rest.trim().replace(/^\|\s*/, '').replace(/^[([]\s*([^()[\]]*)[)\]]$/, '$1'));
+    return kept;
+  });
+  const dash = /^(.+?)\s+[-–—]{1,2}\s+(.+)$/.exec(main);
+  if (dash) {
+    const [, before, after] = dash;
+    main = VERSION.test(after.trim()) ? before : after;
+    mumbled.unshift(main === before ? after : before);
+  }
+  return { main: main.trim(), rest: mumbled.join(', ') };
 };
 
 /** Applied to every provider result. Returns the same object when there is nothing to clean. */

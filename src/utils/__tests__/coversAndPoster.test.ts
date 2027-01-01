@@ -1,4 +1,4 @@
-import { coverAt } from '../covers';
+import { coverAt, coverSources } from '../covers';
 import { clock, spoken } from '../time';
 import { posterLines, stretchFor } from '../poster';
 
@@ -10,6 +10,8 @@ describe('coverAt', () => {
   it('uses a width Jamendo serves', () =>
     expect(coverAt('https://usercontent.jamendo.com?type=album&id=1&width=300', 90, 2)).toBe('https://usercontent.jamendo.com?type=album&id=1&width=200'));
   it('treats a stand-in as no cover', () => expect(coverAt('https://via.placeholder.com/150', 90)).toBeNull());
+  it('knows where else to look when a host is down', () => expect(coverSources({ image: 'https://down/content/x/150x150.jpg', mirrors: ['https://up', 'https://also/'] }, 300, 1)).toEqual([
+    'https://down/content/x/480x480.jpg', 'https://up/content/x/480x480.jpg', 'https://also/content/x/480x480.jpg', 'https://down/content/x/150x150.jpg']));
   it('leaves an unknown address alone', () => expect(coverAt('https://x.y/z.png', 90)).toBe('https://x.y/z.png'));
 });
 

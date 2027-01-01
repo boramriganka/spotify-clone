@@ -38,6 +38,7 @@ const Settings: React.FC = () => {
             ))}
           </div>
           <p>How long one song overlaps the next. The colours of the room overlap for exactly as long.</p>
+          <label><input type="checkbox" checked={preferences.turntable} onChange={e => dispatch(setPreferences({ turntable: e.target.checked }))} /><span>Turntable sounds<small>The needle, the motor slowing down, and the last groove. Never over the music.</small></span></label>
         </div>
       </section>
 

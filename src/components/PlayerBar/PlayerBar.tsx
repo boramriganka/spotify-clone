@@ -13,7 +13,7 @@ import './PlayerBar.scss';
 export const Caption: React.FC<{ plain?: boolean }> = ({ plain }) => {
   const { track, isCued, status, error } = useDeck();
   if (!track) return null;
-  const trouble = isCued ? null : statusLine(status, error);
+  const trouble = isCued ? null : statusLine(status, error, isFull(track));
   return (
     <div className="caption">
       <p className="caption__name" title={track.name}>{track.name}</p>

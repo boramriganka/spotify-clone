@@ -28,6 +28,9 @@
       manifest.json provides metadata used when your web app is added to the
       homescreen on Android. See https://developers.google.com/web/fundamentals/engage-and-retain/web-app-manifest/
     -->
+    <link rel="preload" href="%PUBLIC_URL%/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- The first crate, asked for before the script arrives. Must match AudiusProvider.trending() to the letter. -->
+    <link rel="preload" as="fetch" href="https://discoveryprovider.audius.co/v1/tracks/trending?limit=60&time=month&app_name=Runout" crossorigin>
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json">
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="48x48">
     <link rel="icon" href="%PUBLIC_URL%/icon.svg" type="image/svg+xml">
@@ -44,7 +47,51 @@
     <script type="text/javascript">!function(i){if(i.search){var a={};i.search.slice(1).split("&").forEach(function(i){var l=i.split("=");a[l[0]]=l.slice(1).join("=").replace(/~and~/g,"&")}),void 0!==a.p&&window.history.replaceState(null,null,i.pathname.slice(0,-1)+(a.p||"")+(a.q?"?"+a.q:"")+i.hash)}}(window.location);</script>
 
     <title>Runout</title>
-    <style>html, body { margin: 0; background: #14120f; }</style>
+    <style>
+      html, body { margin: 0; background: #14120f; }
+
+      @font-face {
+        font-family: Archivo;
+        src: url('%PUBLIC_URL%/fonts/archivo.woff2') format('woff2');
+        font-weight: 100 900;
+        font-stretch: 62% 125%;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      @font-face {
+        font-family: Archivo;
+        src: url('%PUBLIC_URL%/fonts/archivo-ext.woff2') format('woff2');
+        font-weight: 100 900;
+        font-stretch: 62% 125%;
+        font-display: swap;
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      @font-face {
+        font-family: Newsreader;
+        src: url('%PUBLIC_URL%/fonts/newsreader.woff2') format('woff2');
+        font-weight: 200 800;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+
+      @font-face {
+        font-family: Newsreader;
+        src: url('%PUBLIC_URL%/fonts/newsreader-ext.woff2') format('woff2');
+        font-weight: 200 800;
+        font-display: swap;
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      @font-face {
+        font-family: 'Archivo stand-in';
+        src: local('Arial'), local('Liberation Sans');
+        size-adjust: 101%;
+        ascent-override: 87%;
+        descent-override: 21%;
+      }
+    </style>
   </head>
   <body>
     <noscript>

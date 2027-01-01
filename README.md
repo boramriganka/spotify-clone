@@ -21,13 +21,15 @@ One record at a time, standing inside its own name, in a room painted with the c
 ## ✨ Highlights
 
 - 💿 **The record is the player** — a full song is grooved to the middle, a preview only at the edge. Turn the disc by hand to move through the song, press the sleeve to read its back.
-- 🎨 **The album owns the room** — five colours are read from the cover in a worker, corrected until all text passes contrast, and set as one group of tokens. Every surface follows, light or dark.
-- 🔀 **Sound and colour cross over together** — two audio decks and one published number. Set the overlap to a clean cut, 0.9, 4 or 8 seconds in Settings.
-- 📏 **Length you can see** — records in a crate are as wide as they are long, previews are thin spines, and the line under every song in a list is drawn to scale.
-- 🎵 **Real music, multiple sources** — searches **Audius**, **Jamendo** and **iTunes** in parallel. Names are cleaned on the way in ("_Low_Tide__FULL_VIDEO_Song" becomes "Low Tide"), with the original kept.
-- 📚 **Your library** — likes, playlists, history and a Taste page that shows the covers before it counts them, all kept in the browser.
-- 📱 **One drag on a phone** — the mini player grows into the full player under your finger and can be caught half way.
-- ⌨️ **Keyboard and media keys** — Space, arrows, M and /, plus the system media controls. Reduced motion is respected.
+- 🌀 **It ends properly** — hear a full song out with nothing queued and the needle rides the last groove, ticking, until it lifts. That is the runout.
+- 🗃️ **Records leave the crate** — pick one and its sleeve flies to the stage while the old one goes home to its slot. Spines are as wide as their songs are long, previews are slivers.
+- 🔦 **Lit vinyl** — one small WebGL program rakes light across the grooves and follows the pointer. No 3D library, and a drawn disc where WebGL is missing.
+- 🎨 **The album owns the room** — five colours are read from the cover in a worker, corrected until all text passes contrast, and set as one group of tokens. The tab icon follows too.
+- 🔀 **Sound and colour cross over together** — two audio decks and one published number. Pausing runs the motor down, pitch and all.
+- 🎵 **Real music** — charts from **Audius**, search across Audius, **Jamendo** and **iTunes**, names cleaned on the way in, release date, tempo and key on the sleeve.
+- 🌒 **Lights down** — leave it alone while a record plays and everything but the record fades. F for full screen.
+- 📖 **Notes** — a page where three of the ideas can be played with.
+- ♿ **For everyone** — keyboard and media keys throughout, reduced motion respected, no WCAG 2.2 AA violations found by axe on any page.
 
 ---
 
@@ -42,6 +44,8 @@ The records in these pictures are invented test data.
 | The back of the sleeve | Full songs and previews side by side |
 | :---: | :---: |
 | ![Sleeve notes](screenshots/sleeve-notes.png) | ![Search results](screenshots/side-by-side.png) |
+
+![Notes page](screenshots/notes.png)
 
 <div align="center"><img src="screenshots/phone.png" width="300" alt="The record page on a phone" /></div>
 
@@ -75,18 +79,19 @@ src/
 │   ├── localProvider.ts    # User playlists / local data
 │   └── index.ts            # MusicService — searches all providers, ranks results
 ├── core/
-│   ├── player/       # Engine (two decks), crossfade number, playback slice
+│   ├── player/       # Engine (two decks), crossfade number, turntable sounds, playback slice
 │   ├── color/        # Palette extraction, contrast, worker, cache
 │   ├── queue/        # Queue, shuffle, repeat
 │   ├── settings/     # Preferences
 │   └── persistence/  # Storage helpers
 ├── components/
 │   ├── Room/         # Reads the crossfade number and paints the tokens
-│   ├── Stage/        # Poster title, disc, sleeve, tonearm
+│   ├── Stage/        # Poster title, lit vinyl, sleeve, tonearm
+│   ├── Flight/       # A sleeve on its way between crate and stage
 │   ├── Crate/        # Records on edge, as wide as they are long
 │   ├── PlayerBar/  PlayerSheet/  QueuePanel/  SeekBar/
 │   └── TrackList/  SideBySide/  Cover/  TopBar/  Toast/  AudioEngine.tsx
-├── containers/       # Screens: Home, Search, Library, Playlist, Artist, Taste, Settings
+├── containers/       # Screens: Home, Search, Library, Playlist, Artist, Taste, Notes, Settings
 ├── layouts/          # AppShell
 ├── services/         # Mood search, taste, persistence
 ├── store/            # Redux slices + persistence middleware

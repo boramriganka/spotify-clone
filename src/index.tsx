@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { HelmetProvider } from 'react-helmet-async';
@@ -7,13 +7,16 @@ import { store } from './store';
 import './styles/global.scss';
 import AppShell from './layouts/AppShell';
 import Home from './containers/Home';
-import Search from './containers/Search';
-import Playlist from './containers/Playlist';
-import Library from './containers/Library';
-import Artist from './containers/Artist';
-import Settings from './containers/Settings';
-import Taste from './containers/Taste';
 import './containers/page.scss';
+
+// The record page is the front door. The rest is fetched when it is asked for.
+const Search = lazy(() => import('./containers/Search'));
+const Playlist = lazy(() => import('./containers/Playlist'));
+const Library = lazy(() => import('./containers/Library'));
+const Artist = lazy(() => import('./containers/Artist'));
+const Settings = lazy(() => import('./containers/Settings'));
+const Taste = lazy(() => import('./containers/Taste'));
+const Notes = lazy(() => import('./containers/Notes'));
 
 const container = document.getElementById('root');
 const root = createRoot(container!);
@@ -35,6 +38,7 @@ root.render(
             {/* Old addresses */}
             <Route path="dna" element={<Navigate to="/taste" replace />} />
             <Route path="debug/providers" element={<Navigate to="/settings" replace />} />
+            <Route path="notes" element={<Notes />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

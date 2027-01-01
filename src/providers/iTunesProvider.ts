@@ -29,7 +29,10 @@ export class iTunesProvider implements MusicProvider {
       previewUrl: item.previewUrl || '',
       playability: item.previewUrl ? 'preview' : 'unavailable',
       provider: 'itunes',
-      type: 'track'
+      type: 'track',
+      releaseDate: item.releaseDate || undefined,
+      genre: item.primaryGenreName || undefined,
+      link: item.trackViewUrl || undefined
     };
   }
 
